@@ -163,6 +163,27 @@
     </div>
   </section>
 
+  <!-- ============ CHANGE THE WORD ============ -->
+  <section id="change" class="screen" hidden>
+    <button class="back" data-home>← Mission</button>
+    <div class="progress"><div id="change-bar"></div></div>
+    <p class="headline">Listen, then change this word:</p>
+    <div id="change-words" class="word-stack"></div>
+    <div class="listen">
+      <button id="change-play" class="sound">🔊 Hear it again</button>
+    </div>
+    <form id="change-form" autocomplete="off">
+      <input id="change-answer" class="spell" type="text" name="spell-z" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Type the new word">
+      <button id="change-check" class="big primary" type="submit">Check</button>
+    </form>
+    <div id="change-feedback" class="feedback" aria-live="polite" hidden>
+      <p class="headline" id="change-result"></p>
+      <p id="change-note"></p>
+      <button id="change-next" class="big primary">Next</button>
+    </div>
+  </section>
+
   <!-- ============ AQUARIUM ============ -->
   <section id="aquarium" class="screen wide" hidden>
     <button class="back" data-home>← Mission</button>

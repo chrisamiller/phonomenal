@@ -1,5 +1,6 @@
 import { openAquarium } from "./aquarium.js";
 import { startSpelling } from "./spelling.js";
+import { startChange } from "./change.js";
 import { startMatch } from "./match.js";
 import { startSplit } from "./split.js";
 import { openTrophies } from "./trophies.js";
@@ -11,6 +12,7 @@ const ACTIVITIES = {
   writing: { icon: "✍️", name: "Writing", blurb: "Answer today's question", start: startWriting },
   split: { icon: "✂️", name: "Sound splitting", blurb: "Count and split the sounds", start: startSplit },
   match: { icon: "👂", name: "Sound match", blurb: "Find words with a sound", start: startMatch },
+  change: { icon: "🔁", name: "Change the word", blurb: "Change one sound to make a new word", start: startChange },
 };
 
 let picked = new Set();

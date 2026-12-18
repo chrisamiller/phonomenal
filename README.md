@@ -3,7 +3,7 @@
 A spelling and phonics practice app.
 
 Each day is a **mission**: spelling plus one or two extra activities she picks (writing,
-sound splitting, sound match). Finished activities earn credits for decorating an
+sound splitting, sound match, changing words one sound at a time). Finished activities earn credits for decorating an
 aquarium, with achievements along the way and a weekly goal of 5 practice days. After the
 mission is done, games can be replayed for smaller bonus credits (capped per day).
 Design notes: `docs/gamification.md`.
@@ -23,7 +23,8 @@ python3 -m venv .venv
 
 Open http://127.0.0.1:8811 for practice. The grown-ups' page is http://127.0.0.1:8811/progress
 (not linked from the practice page). It shows word progress, the credits economy, earned
-achievements, and a writing export.
+achievements, and a writing export. It also links to "Say it out loud" (`/say`): word chains to read
+with her. That isn't part of the mission and earns no credits.
 
 **Signing in:** every page needs a sign-in. The name is in `[auth]` in `settings.toml` (name
 "Lexi"; the name isn't case-sensitive). The password comes from the `SPELLING_PASSWORD` environment
@@ -88,6 +89,11 @@ aren't in git. `python -m app.cli build-sound-intros` makes the spoken introduct
 `app/sounds.txt`, then upload the clips:
 `gcloud storage rsync --recursive phonics_sounds gs://$BUCKET/phonics_sounds`.
 
+Word chains: "Say it out loud" uses `app/sound_change_chains.csv` (a trailing `*` marks a nonsense
+word and isn't shown). "Change the word" uses `app/word_chains.txt`: one chain per line, 6 real words,
+each one sound from the last. Restart the app after editing either file. Words with no recorded clip
+use the browser's voice.
+
 CSV columns: `word,sentence,tags` (sentence and tags are optional; separate multiple tags with
 `;`). Adding words or sentences never generates audio; missing clips join the audio queue
 (`audio-queue`), and the browser's voice fills in until they exist. To change sentences:
@@ -140,6 +146,7 @@ app/phonics.py    letter-to-sound alignment for sound splitting
 app/ranking.py    word difficulty levels for introducing new words
 app/aquarium.py   decorating projects (aquarium), shop, gallery
 app/match.py      sound match: clip mapping, rounds, scoring
+app/chains.py     word chains: say it out loud, change the word
 app/scheduler.py  FSRS wrapper, session mixing, mastery
 app/grading.py    answer checking + letter highlighting
 app/store.py      storage: LocalStore (data/db.json) or FirestoreStore; backups (dump/restore)

@@ -16,7 +16,7 @@ export async function api(path, body) {
   return data;
 }
 
-const SCREENS = ["home", "quiz", "done", "writing", "split", "match", "aquarium", "trophies"];
+const SCREENS = ["home", "quiz", "done", "writing", "split", "match", "change", "aquarium", "trophies"];
 const leaveHooks = {};
 
 export function show(screen) {

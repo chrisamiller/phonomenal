@@ -5,13 +5,15 @@ from . import economy
 from .scheduler import today, utcnow
 
 MISSIONS = "missions"
-ACTIVITIES = ("spelling", "writing", "split", "match")
+ACTIVITIES = ("spelling", "writing", "split", "match", "change")
 
 
 def get_today(store) -> dict:
     d = today()
     m = store.get_doc(MISSIONS, d.isoformat())
     if m:
+        if m["chosen"]:       # skip an activity that was removed after she chose it, or she couldn't finish
+            m["chosen"] = [a for a in m["chosen"] if a in ACTIVITIES]
         return m
     meta = store.get_meta() or {}
     return {"id": d.isoformat(), "iso_week": economy.iso_week(d), "chosen": None, "done": {},

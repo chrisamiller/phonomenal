@@ -1,35 +1,14 @@
+import { playUrl, speak } from "./speech.js";
 import { $, api, beginActivity, celebrate, loadSaved, saveProgress, savesDone, show, showComplete } from "./ui.js";
 
 const RETRY_GAP = 3;   // a missed word comes back this many cards later (once, unscored)
 const MAX_COVER_TRIES = 2;
 
 let s = null;          // current session state
-let audio = null;
 let playToken = 0;     // bumping this cancels an in-progress word/sentence/word sequence
 let onFinished = null;
 
 // --- audio ---
-function playUrl(url) {
-  return new Promise((resolve) => {
-    if (audio) audio.pause();
-    audio = new Audio(url);
-    audio.onended = audio.onerror = resolve;
-    audio.play().catch(resolve);
-  });
-}
-
-function speak(text) {
-  return new Promise((resolve) => {
-    if (!("speechSynthesis" in window)) return resolve();
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.8;
-    u.lang = "en-US";
-    u.onend = u.onerror = resolve;
-    speechSynthesis.speak(u);
-  });
-}
-
 const playWord = (c) => (c.audio_url ? playUrl(c.audio_url) : speak(c.speak_word));
 const playSentence = (c) => (c.sentence_audio_url ? playUrl(c.sentence_audio_url) : c.speak_sentence ? speak(c.speak_sentence) : Promise.resolve());
 const hasSentence = (c) => Boolean(c.sentence_audio_url || c.speak_sentence);

@@ -1,7 +1,7 @@
 # Daily missions & gamification: design decisions
 
 Status: all built: mission, weekly goal, day streaks, credits, achievements, writing,
-sound splitting, sound match, aquarium.
+sound splitting, sound match, change the word, aquarium.
 
 ## Daily mission
 - A day = spelling + 1–2 other activities; the child chooses which.
@@ -46,6 +46,24 @@ sound splitting, sound match, aquarium.
 - 42 of 45 sounds have enough one-syllable words. Schwa, ure and zh are skipped.
 - Words with two pronunciations (bow, read, live, wind…) are left out.
 - A word is left out of a round when another sound in it overlaps the target, e.g. *box* in a /k/ round.
+
+## Say it out loud (fluent decoding)
+- A resource for grown-ups to use with her, linked at the top of the progress page. Not on her menu, not
+  part of the mission, and earns no credits.
+- Shows one word; she says it, then a click or the down arrow adds the next word beneath it.
+- Chains of 6 words from `app/sound_change_chains.csv` keep coming. Nonsense words are included on purpose.
+- Nothing is scored or saved, except which chains have been shown.
+
+## Change the word (phoneme manipulation)
+- Shows a word and says the word to change it into, one sound away; she types it.
+- Each new word is added beneath the last, so the chain builds up on screen.
+- 3 chains of 5 changes from `app/word_chains.txt` (200 chains). Real words only, all from her word list.
+- Each step changes the spelling in one place only: not catch to coach (tch becomes ch) and not flute to
+  float (the silent e goes).
+- A right answer goes straight to the next word. After two misses the answer is shown, with a Next button.
+- A word that sounds the same (steel for steal) isn't a miss; she's asked for the other spelling.
+
+Both word-chain tools pick the least-played chains first.
 
 ## Credits economy
 - Earned for effort, never for accuracy or button choices. Each activity pays in full once per day;

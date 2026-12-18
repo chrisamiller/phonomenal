@@ -1,0 +1,103 @@
+﻿"* = nonsense word. Each step changes exactly one sound. V = vowel change, C = consonant change.",,,,,,,,
+,,,,,,,,
+#,Start,Word 2,Word 3,Word 4,Word 5,End,Sound changes,Pattern
+1,chain,choin*,shoin*,shoun*,shout,shoot,/ā/→/oi/ · /ch/→/sh/ · /oi/→/ow/ · /n/→/t/ · /ow/→/oo (moon)/,V C V C V
+2,train,troin*,droin*,drown,crown,clown,/ā/→/oi/ · /t/→/d/ · /oi/→/ow/ · /d/→/k/ · /r/→/l/,V C V C C
+3,coach,poach,poich*,paich*,peach,teach,/k/→/p/ · /ō/→/oi/ · /oi/→/ā/ · /ā/→/ē/ · /p/→/t/,C V V V C
+4,sheep,sheet,shoit*,thoit*,thout*,shout,/p/→/t/ · /ē/→/oi/ · /sh/→/th/ · /oi/→/ow/ · /th/→/sh/,C V C V C
+5,night,light,loit*,loat*,boat,bait,/n/→/l/ · /ī/→/oi/ · /oi/→/ō/ · /l/→/b/ · /ō/→/ā/,C V V C V
+6,tight,toit*,choit*,cheat,cheap,sheep,/ī/→/oi/ · /t/→/ch/ · /oi/→/ē/ · /t/→/p/ · /ch/→/sh/,V C V C C
+7,snail,snoil*,spoil,spail*,spool,stool,/ā/→/oi/ · /n/→/p/ · /oi/→/ā/ · /ā/→/oo (moon)/ · /p/→/t/,V C V V C
+8,float,fleat*,pleat,ploat*,bloat,gloat,/ō/→/ē/ · /f/→/p/ · /ē/→/ō/ · /p/→/b/ · /b/→/g/,V C V C C
+9,fork,forch*,porch,parch,tarch*,torch,/k/→/ch/ · /f/→/p/ · /or/→/ar/ · /p/→/t/ · /ar/→/or/,C C V C V
+10,hurt,hurk*,lurk,leak,loik*,look,/t/→/k/ · /h/→/l/ · /er/→/ē/ · /ē/→/oi/ · /oi/→/oo (book)/,C C V V V
+11,third,thoid*,shoid*,shade,fade,food,/er/→/oi/ · /th/→/sh/ · /oi/→/ā/ · /sh/→/f/ · /ā/→/oo (moon)/,V C V C V
+12,thing,thung*,shung*,sung,sang,sing,/ĭ/→/ŭ/ · /th/→/sh/ · /sh/→/s/ · /ŭ/→/ă/ · /ă/→/ĭ/,V C C V V
+13,sink,sank,shank,shonk*,shunk*,junk,/ĭ/→/ă/ · /s/→/sh/ · /ă/→/ŏ/ · /ŏ/→/ŭ/ · /sh/→/j/,V C V V C
+14,name,nime*,dime,dibe*,dive,five,/ā/→/ī/ · /n/→/d/ · /m/→/b/ · /b/→/v/ · /d/→/f/,V C C C C
+15,phone,phine*,phice*,rice,race,lace,/ō/→/ī/ · /n/→/s/ · /f/→/r/ · /ī/→/ā/ · /r/→/l/,V C C V C
+16,stage,stoge*,stobe*,stoke,stake,snake,/ā/→/ō/ · /j/→/b/ · /b/→/k/ · /ō/→/ā/ · /t/→/n/,V C C V C
+17,clutch,clatch*,slatch*,snatch,snitch,switch,/ŭ/→/ă/ · /k/→/s/ · /l/→/n/ · /ă/→/ĭ/ · /n/→/w/,V C C V C
+18,bridge,bradge*,brudge*,grudge,trudge,drudge,/ĭ/→/ă/ · /ă/→/ŭ/ · /b/→/g/ · /g/→/t/ · /t/→/d/,V V C C C
+19,knife,knipe*,knope*,rope,hope,hole,/f/→/p/ · /ī/→/ō/ · /n/→/r/ · /r/→/h/ · /p/→/l/,C V C C C
+20,write,wroat*,wroach*,coach,couch,pouch,/ī/→/ō/ · /t/→/ch/ · /r/→/k/ · /ō/→/ow/ · /k/→/p/,V C C V C
+21,lamb,lumb*,numb,noomb*,tomb,tome,/ă/→/ŭ/ · /l/→/n/ · /ŭ/→/oo (moon)/ · /n/→/t/ · /oo (moon)/→/ō/,V C V C V
+22,dawn,dain*,down,gown,goan*,moan,/aw/→/ā/ · /ā/→/ow/ · /d/→/g/ · /ow/→/ō/ · /g/→/m/,V V C V C
+23,sauce,souce*,soice*,voice,vice,nice,/aw/→/ow/ · /ow/→/oi/ · /s/→/v/ · /oi/→/ī/ · /v/→/n/,V V C V C
+24,crawl,crowl*,growl,grail,groil*,broil,/aw/→/ow/ · /k/→/g/ · /ow/→/ā/ · /ā/→/oi/ · /g/→/b/,V C V V C
+25,soy,say,sigh,shigh*,shoy*,shoe,/oi/→/ā/ · /ā/→/ī/ · /s/→/sh/ · /ī/→/oi/ · /oi/→/oo (moon)/,V V C V V
+26,spray,spree,spraw*,straw,stroy*,stray,/ā/→/ē/ · /ē/→/aw/ · /p/→/t/ · /aw/→/oi/ · /oi/→/ā/,V V C V V
+27,fruit,froat*,float,floit*,flight,fright,/oo (moon)/→/ō/ · /r/→/l/ · /ō/→/oi/ · /oi/→/ī/ · /l/→/r/,V C V V C
+28,glue,gloy*,glay*,clay,cloy,ploy,/oo (moon)/→/oi/ · /oi/→/ā/ · /g/→/k/ · /ā/→/oi/ · /k/→/p/,V V C V C
+29,cried,croid*,broid*,broad,bread,breed,/ī/→/oi/ · /k/→/b/ · /oi/→/aw/ · /aw/→/ĕ/ · /ĕ/→/ē/,V C V V V
+30,bright,breet*,greet,groit*,groin,grain,/ī/→/ē/ · /b/→/g/ · /ē/→/oi/ · /t/→/n/ · /oi/→/ā/,V C V C V
+31,good,hood,hoad*,hoid*,hid,hide,/g/→/h/ · /oo (book)/→/ō/ · /ō/→/oi/ · /oi/→/ĭ/ · /ĭ/→/ī/,C V V V V
+32,shook,shoak*,choak*,chalk,talk,walk,/oo (book)/→/ō/ · /sh/→/ch/ · /ō/→/aw/ · /ch/→/t/ · /t/→/w/,V C V C C
+33,broom,broam*,groam*,groom,gloom,bloom,/oo (moon)/→/ō/ · /b/→/g/ · /ō/→/oo (moon)/ · /r/→/l/ · /g/→/b/,V C V C C
+34,throw,throy*,thray*,tray,try,tree,/ō/→/oi/ · /oi/→/ā/ · /th/→/t/ · /ā/→/ī/ · /ī/→/ē/,V V C V V
+35,dread,drood*,brood,broud*,proud,prowl,/ĕ/→/oo (moon)/ · /d/→/b/ · /oo (moon)/→/ow/ · /b/→/p/ · /d/→/l/,V C V C C
+36,chair,thair*,thore*,tore,tar,jar,/ch/→/th/ · /air/→/or/ · /th/→/t/ · /or/→/ar/ · /t/→/j/,C V C V C
+37,beard,bard,card,carf*,corf*,cork,/ear/→/ar/ · /b/→/k/ · /d/→/f/ · /ar/→/or/ · /f/→/k/,V C C V C
+38,share,shore,jore*,jair*,fair,fear,/air/→/or/ · /sh/→/j/ · /or/→/air/ · /j/→/f/ · /air/→/ear/,V C V C V
+39,these,thaze*,thoize*,noise,nose,rose,/ē/→/ā/ · /ā/→/oi/ · /th (voiced)/→/n/ · /oi/→/ō/ · /n/→/r/,V V C V C
+40,quick,quack,quake,quike*,quipe*,quip,/ĭ/→/ă/ · /ă/→/ā/ · /ā/→/ī/ · /k/→/p/ · /ī/→/ĭ/,V V V C V
+41,box,fox,foax*,hoax,hoix*,hex,/b/→/f/ · /ŏ/→/ō/ · /f/→/h/ · /ō/→/oi/ · /oi/→/ĕ/,C V C V V
+42,black,block,bloak*,cloak,cleak*,click,/ă/→/ŏ/ · /ŏ/→/ō/ · /b/→/k/ · /ō/→/ē/ · /ē/→/ĭ/,V V C V V
+43,might,mait*,moit*,moat,boat,bout,/ī/→/ā/ · /ā/→/oi/ · /oi/→/ō/ · /m/→/b/ · /ō/→/ow/,V V V C V
+44,mouth,moith*,moath*,moat,meat,mean,/ow/→/oi/ · /oi/→/ō/ · /th/→/t/ · /ō/→/ē/ · /t/→/n/,V V C V C
+45,found,foind*,faind*,find,kind,mind,/ow/→/oi/ · /oi/→/ā/ · /ā/→/ī/ · /f/→/k/ · /k/→/m/,V V V C C
+46,cold,hold,hoild*,hield*,held,weld,/k/→/h/ · /ō/→/oi/ · /oi/→/ē/ · /ē/→/ĕ/ · /h/→/w/,C V V V C
+47,post,poist*,moist,maist*,mast,mist,/ō/→/oi/ · /p/→/m/ · /oi/→/ā/ · /ā/→/ă/ · /ă/→/ĭ/,V C V V V
+48,wash,wish,dish,doish*,daish*,dash,/ŏ/→/ĭ/ · /w/→/d/ · /ĭ/→/oi/ · /oi/→/ā/ · /ā/→/ă/,V C V V V
+49,stew,stoy*,stay,slay,sloy*,slow,/oo (moon)/→/oi/ · /oi/→/ā/ · /t/→/l/ · /ā/→/oi/ · /oi/→/ō/,V V C V V
+50,cause,coise*,choise*,choose,chose,those,/aw/→/oi/ · /k/→/ch/ · /oi/→/oo (moon)/ · /oo (moon)/→/ō/ · /ch/→/th (voiced)/,V C V V C
+51,shawl,showl*,howl,hail,hoil*,hall,/aw/→/ow/ · /sh/→/h/ · /ow/→/ā/ · /ā/→/oi/ · /oi/→/aw/,V C V V V
+52,sleep,slip,slit,sloit*,sloat*,slot,/ē/→/ĭ/ · /p/→/t/ · /ĭ/→/oi/ · /oi/→/ō/ · /ō/→/ŏ/,V C V V V
+53,group,grope,groip*,droip*,drip,trip,/oo (moon)/→/ō/ · /ō/→/oi/ · /g/→/d/ · /oi/→/ĭ/ · /d/→/t/,V V C V C
+54,pitch,patch,paich*,poich*,pouch,couch,/ĭ/→/ă/ · /ă/→/ā/ · /ā/→/oi/ · /oi/→/ow/ · /p/→/k/,V V V V C
+55,judge,jadge*,badge,bedge*,ledge,lodge,/ŭ/→/ă/ · /j/→/b/ · /ă/→/ĕ/ · /b/→/l/ · /ĕ/→/ŏ/,V C V C V
+56,shred,shreed*,threed*,thread,tread,trod,/ĕ/→/ē/ · /sh/→/th/ · /ē/→/ĕ/ · /th/→/t/ · /ĕ/→/ŏ/,V C V C V
+57,strip,strap,straip*,straik*,strike,stroke,/ĭ/→/ă/ · /ă/→/ā/ · /p/→/k/ · /ā/→/ī/ · /ī/→/ō/,V V C V V
+58,smoke,smoik*,snoik*,sneak,speak,spook,/ō/→/oi/ · /m/→/n/ · /oi/→/ē/ · /n/→/p/ · /ē/→/oo (moon)/,V C V C V
+59,scream,screen,scroin*,scrain*,strain,sprain,/m/→/n/ · /ē/→/oi/ · /oi/→/ā/ · /k/→/t/ · /t/→/p/,C V V C C
+60,gleam,gloam*,gloat,gleat*,greet,great,/ē/→/ō/ · /m/→/t/ · /ō/→/ē/ · /l/→/r/ · /ē/→/ā/,V C V C V
+61,swing,swang*,stang*,sting,sling,slung,/ĭ/→/ă/ · /w/→/t/ · /ă/→/ĭ/ · /t/→/l/ · /ĭ/→/ŭ/,V C V C V
+62,blink,blank,blonk*,blunk*,plunk,plank,/ĭ/→/ă/ · /ă/→/ŏ/ · /ŏ/→/ŭ/ · /b/→/p/ · /ŭ/→/ă/,V V V C V
+63,smart,smort*,snort,snart*,start,stark,/ar/→/or/ · /m/→/n/ · /or/→/ar/ · /n/→/t/ · /t/→/k/,V C V C C
+64,snort,sport,spart*,spark,sparf*,scarf,/n/→/p/ · /or/→/ar/ · /t/→/k/ · /k/→/f/ · /p/→/k/,C V C C C
+65,churn,cheen*,chain,shain*,shine,shone,/er/→/ē/ · /ē/→/ā/ · /ch/→/sh/ · /ā/→/ī/ · /ī/→/ō/,V V C V V
+66,first,foist,hoist,hoast*,hoost*,boost,/er/→/oi/ · /f/→/h/ · /oi/→/ō/ · /ō/→/oo (moon)/ · /h/→/b/,V C V V C
+67,burn,hurn*,hoin*,coin,cone,cane,/b/→/h/ · /er/→/oi/ · /h/→/k/ · /oi/→/ō/ · /ō/→/ā/,C V C V V
+68,firm,foim*,foom*,room,roam,foam,/er/→/oi/ · /oi/→/oo (moon)/ · /f/→/r/ · /oo (moon)/→/ō/ · /r/→/f/,V V C V C
+69,join,joil*,jail,jeel*,peel,pool,/n/→/l/ · /oi/→/ā/ · /ā/→/ē/ · /j/→/p/ · /ē/→/oo (moon)/,C V V C V
+70,paint,point,pint,peent*,pount*,count,/ā/→/oi/ · /oi/→/ī/ · /ī/→/ē/ · /ē/→/ow/ · /p/→/k/,V V V V C
+71,soak,soik*,shoik*,shake,shook,shock,/ō/→/oi/ · /s/→/sh/ · /oi/→/ā/ · /ā/→/oo (book)/ · /oo (book)/→/ŏ/,V C V V V
+72,frown,froin*,frain*,brain,braid,bread,/ow/→/oi/ · /oi/→/ā/ · /f/→/b/ · /n/→/d/ · /ā/→/ĕ/,V V C C V
+73,sprout,sproit*,sprite,strite*,strait,street,/ow/→/oi/ · /oi/→/ī/ · /p/→/t/ · /ī/→/ā/ · /ā/→/ē/,V V C V V
+74,flame,flome*,flume,flime*,slime,slim,/ā/→/ō/ · /ō/→/oo (moon)/ · /oo (moon)/→/ī/ · /f/→/s/ · /ī/→/ĭ/,V V V C V
+75,smile,smole*,stole,stoil*,stoin*,stain,/ī/→/ō/ · /m/→/t/ · /ō/→/oi/ · /l/→/n/ · /oi/→/ā/,V C V C V
+76,tube,tume*,tome,tone,toin*,coin,/b/→/m/ · /oo (moon)/→/ō/ · /m/→/n/ · /ō/→/oi/ · /t/→/k/,C V C V C
+77,flute,plute*,plate,slate,slote*,slot,/f/→/p/ · /oo (moon)/→/ā/ · /p/→/s/ · /ā/→/ō/ · /ō/→/ŏ/,C V C V V
+78,theme,thame*,shame,shome*,home,hum,/ē/→/ā/ · /th/→/sh/ · /ā/→/ō/ · /sh/→/h/ · /ō/→/ŭ/,V C V C V
+79,clap,clep*,clip,slip,slup*,slum,/ă/→/ĕ/ · /ĕ/→/ĭ/ · /k/→/s/ · /ĭ/→/ŭ/ · /p/→/m/,V V C V C
+80,frog,frug*,flug*,flag,flap,flip,/ŏ/→/ŭ/ · /r/→/l/ · /ŭ/→/ă/ · /g/→/p/ · /ă/→/ĭ/,V C V C V
+81,stamp,stimp*,stump,stomp,slomp*,slump,/ă/→/ĭ/ · /ĭ/→/ŭ/ · /ŭ/→/ŏ/ · /t/→/l/ · /ŏ/→/ŭ/,V V V C V
+82,spin,spen*,spun,stun,stin*,stiff,/ĭ/→/ĕ/ · /ĕ/→/ŭ/ · /p/→/t/ · /ŭ/→/ĭ/ · /n/→/f/,V V C V C
+83,whale,while,whipe*,whope*,hope,rope,/ā/→/ī/ · /l/→/p/ · /ī/→/ō/ · /w/→/h/ · /h/→/r/,V C V C C
+84,thought,thoit*,thait*,bait,boat,coat,/aw/→/oi/ · /oi/→/ā/ · /th/→/b/ · /ā/→/ō/ · /b/→/k/,V V C V C
+85,weigh,whoy*,shoy*,shoe,show,shy,/ā/→/oi/ · /w/→/sh/ · /oi/→/oo (moon)/ · /oo (moon)/→/ō/ · /ō/→/ī/,V C V V V
+86,beach,boach*,boich*,botch,batch,hatch,/ē/→/ō/ · /ō/→/oi/ · /oi/→/ŏ/ · /ŏ/→/ă/ · /b/→/h/,V V V V C
+87,sweep,swoop,swoap*,swoip*,swap,swat,/ē/→/oo (moon)/ · /oo (moon)/→/ō/ · /ō/→/oi/ · /oi/→/ŏ/ · /p/→/t/,V V V V C
+88,fight,foit*,foat*,goat,got,hot,/ī/→/oi/ · /oi/→/ō/ · /f/→/g/ · /ō/→/ŏ/ · /g/→/h/,V V C V C
+89,snow,snoy*,snay*,stay,stow,stew,/ō/→/oi/ · /oi/→/ā/ · /n/→/t/ · /ā/→/ō/ · /ō/→/oo (moon)/,V V C V V
+90,charm,chorm*,form,forn*,born,barn,/ar/→/or/ · /ch/→/f/ · /m/→/n/ · /f/→/b/ · /or/→/ar/,V C C C V
+91,nurse,nice,nace*,mace,moice*,moose,/er/→/ī/ · /ī/→/ā/ · /n/→/m/ · /ā/→/oi/ · /oi/→/oo (moon)/,V V C V V
+92,fly,floy*,flay,fray,froy*,fry,/ī/→/oi/ · /oi/→/ā/ · /l/→/r/ · /ā/→/oi/ · /oi/→/ī/,V V C V V
+93,cloud,cload*,cloid*,clad,glad,glade,/ow/→/ō/ · /ō/→/oi/ · /oi/→/ă/ · /k/→/g/ · /ă/→/ā/,V V V C V
+94,crane,crone,croin*,droin*,drain,drawn,/ā/→/ō/ · /ō/→/oi/ · /k/→/d/ · /oi/→/ā/ · /ā/→/aw/,V V C V V
+95,stoop,stoip*,stoap*,stop,step,stem,/oo (moon)/→/oi/ · /oi/→/ō/ · /ō/→/ŏ/ · /ŏ/→/ĕ/ · /p/→/m/,V V V V C
+96,brick,trick,track,traik*,troik*,truck,/b/→/t/ · /ĭ/→/ă/ · /ă/→/ā/ · /ā/→/oi/ · /oi/→/ŭ/,C V V V V
+97,cheek,choik*,choke,chake*,check,neck,/ē/→/oi/ · /oi/→/ō/ · /ō/→/ā/ · /ā/→/ĕ/ · /ch/→/n/,V V V V C
+98,house,hoose*,hoise*,hiss,miss,mass,/ow/→/oo (moon)/ · /oo (moon)/→/oi/ · /oi/→/ĭ/ · /h/→/m/ · /ĭ/→/ă/,V V V C V
+99,drop,droop,droip*,troip*,troop,trap,/ŏ/→/oo (moon)/ · /oo (moon)/→/oi/ · /d/→/t/ · /oi/→/oo (moon)/ · /oo (moon)/→/ă/,V V C V V
+100,harm,horm*,horn,harn*,yarn,yard,/ar/→/or/ · /m/→/n/ · /or/→/ar/ · /h/→/y/ · /n/→/d/,V C V C C

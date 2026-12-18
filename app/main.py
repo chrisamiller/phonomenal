@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, economy, match, missions, phonics, scheduler, writing
+from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, scheduler, writing
 from .config import DATA_DIR, ROOT, load_settings
 from .grading import grade
 from .store import open_store
@@ -64,12 +64,17 @@ def _bad(e: ValueError):
 # Each activity's in-progress state, so a reload carries on where she left off. Kept for the day it was
 # saved (server local time, i.e. the family's time zone); after midnight it's ignored and she starts fresh.
 SAVED = "saved_progress"
-ACTIVITIES = ("spelling", "writing", "split", "match")
+ACTIVITIES = ("spelling", "writing", "split", "match", "change")
+PAGES = ("/", "/progress", "/say")
 
 
 def _saved(activity: str) -> dict | None:
     d = store.get_doc(SAVED, activity)
-    return d["state"] if d and d.get("state") and d.get("date") == scheduler.today().isoformat() else None
+    state = d["state"] if d and d.get("state") and d.get("date") == scheduler.today().isoformat() else None
+    # Word chains edited since then: start fresh, as answers are checked against the current file.
+    if state and activity == "change" and not chains.are_current(state.get("chains", [])):
+        return None
+    return state
 
 
 def _clear_saved(activity: str) -> None:
@@ -342,6 +347,45 @@ def match_finish():
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "match"), settings)}
 
 
+# ---------------------------------------------------------------- word chains
+
+@app.post("/api/say/chain")
+def say_chain():
+    """For the grown-ups' "Say it out loud" page: not a mission activity, so it earns nothing."""
+    return {"words": chains.new_session(store, "say", 1)["chains"][0]}
+
+
+@app.post("/api/change/session")
+def change_session():
+    sess = chains.new_session(store, "change", load_settings()["change"]["chains_per_session"])
+    audio = {w["word"]: store.media_url(w["audio"]) for w in store.all_words().values() if w["audio"]}
+    return {"session": sess["session"],
+            "chains": [[{"word": w, "audio_url": audio.get(w)} for w in c] for c in sess["chains"]]}
+
+
+class ChangeAnswer(BaseModel):
+    session: str
+    start: str
+    target: str
+    typed: str
+    attempt: int
+
+
+@app.post("/api/change/answer")
+def change_answer(a: ChangeAnswer):
+    try:
+        return chains.check(store, a.session, a.start, a.target, a.typed, a.attempt)
+    except ValueError as e:
+        _bad(e)
+
+
+@app.post("/api/change/finish")
+def change_finish():
+    settings = load_settings()
+    _clear_saved("change")
+    return {"awards": _with_achievements(missions.complete_activity(store, settings, "change"), settings)}
+
+
 # ---------------------------------------------------------------- aquarium
 
 @app.get("/api/aquarium")
@@ -487,7 +531,7 @@ async def revalidate_app_files(request, call_next):
     # old and new modules breaks the page. "no-cache" still uses the cached copy when it's unchanged.
     response = await call_next(request)
     path = request.url.path
-    if path.startswith("/static/") or path in ("/", "/progress"):
+    if path.startswith("/static/") or path in PAGES:
         response.headers["Cache-Control"] = "no-cache"
     return response
 
@@ -499,7 +543,7 @@ async def require_sign_in(request, call_next):
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"detail": "Please sign in"}, status_code=401)
-    if path in ("/", "/progress"):
+    if path in PAGES:
         return RedirectResponse(f"/login?next={path}", status_code=303)
     return Response(status_code=401)
 
@@ -541,6 +585,11 @@ def index():
 @app.get("/progress")
 def progress_page():
     return FileResponse(STATIC / "progress.html")
+
+
+@app.get("/say")
+def say_page():
+    return FileResponse(STATIC / "say.html")
 
 
 @app.get("/manifest.webmanifest")
