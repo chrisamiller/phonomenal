@@ -1,7 +1,7 @@
 import { playUrl, speak } from "./speech.js";
 import { $, api, beginActivity, celebrate, loadSaved, saveProgress, savesDone, show, showComplete } from "./ui.js";
 
-const RETRY_GAP = 3;   // a missed word comes back this many cards later (once, unscored)
+const RETRY_GAP = 5;   // a missed word comes back this many cards later (once, unscored)
 const MAX_COVER_TRIES = 2;
 
 let s = null;          // current session state
