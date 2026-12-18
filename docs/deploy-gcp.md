@@ -31,6 +31,12 @@ gcloud config set project $PROJECT_ID
 gcloud config set run/region $REGION
 ```
 
+**Project-local logins:** to keep this project's gcloud and Docker settings out of `~/.config/gcloud` and
+`~/.docker`, put the project ID in `deploy.env` (copy `deploy.env.example`) and run `source env.sh` in each
+terminal before the commands above and below. The settings and logins then live in `.gcloud/` and `.docker/`
+in the project folder, which git ignores. The first time, log in again with the commands at the top of
+`env.sh`. `deploy.sh` sources it for you.
+
 Also install the Firestore client locally. The command-line tools need it to talk to Firestore:
 
 ```bash

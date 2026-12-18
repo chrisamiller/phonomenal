@@ -10,10 +10,11 @@
 # first deploy are in docs/deploy-gcp.md.
 #
 # The project ID comes from deploy.env (not in git; copy deploy.env.example) or the environment.
+# gcloud and Docker settings come from env.sh (project-local; see the top of that file).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-[[ -f deploy.env ]] && source deploy.env
+source env.sh   # reads deploy.env; keeps gcloud and Docker settings in .gcloud/ and .docker/
 : "${PROJECT_ID:?set PROJECT_ID in deploy.env (cp deploy.env.example deploy.env) or the environment}"
 REGION=${REGION:-us-central1}
 SERVICE=${SERVICE:-spelling}

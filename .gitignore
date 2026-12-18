@@ -30,3 +30,7 @@ tmp/
 
 # Deploy settings (project ID); see deploy.env.example
 deploy.env
+
+# Project-local gcloud and Docker settings and credentials (env.sh)
+.gcloud/
+.docker/

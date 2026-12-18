@@ -22,3 +22,5 @@ migrate.json
 restored.json
 tmp/
 deploy.env
+.gcloud/
+.docker/

@@ -19,3 +19,5 @@ spelling-backup-*.json
 *.json.tmp
 tmp/
 deploy.env
+.gcloud
+.docker
