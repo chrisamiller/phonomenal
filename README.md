@@ -40,6 +40,9 @@ command-line tool use `data/db.json` by default, or Firestore with `SPELLING_STO
 file (the same format as `data/db.json`). `restore-backup` loads one back into either store, after
 saving the current data to `data/db.backup-before-restore-….json`.
 
+**Testing locally:** `./reset_local_db.sh` starts a fresh day: no mission chosen, nothing done yet today,
+and 1000 coins. It only changes `data/db.json`, never the live database.
+
 To try it on a phone or Chromebook on the same Wi-Fi, run with `--host 0.0.0.0` and open
 `http://<your-mac's-IP>:8811`.
 
