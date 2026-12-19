@@ -1,0 +1,230 @@
+# Words for the "Word Slicer" game. Restart the app after editing.
+#
+# One word per line:   level  prefix+[root/with/slices]+suffix  vowels to dot, in order
+#   - Letters dotted together are one sound: ow, ee, igh, er, ar.
+#   - (e) is a silent e: no dot.
+# Level 3 is the main list: long words, most with a prefix and a suffix or a root of 3 or more syllables.
+# Levels 1 (easiest) and 2 are the easier words that turn up now and then.
+#
+# Traps look as if they have a prefix or suffix, but peeling it doesn't leave a real word:
+#   trap  word  fake-part
+#
+# Credit: prefixes, roots and suffixes were drafted with MorphoLex-en (Sanchez-Gutierrez, Mailhot, Deacon
+# et al., 2018, https://github.com/hugomailhot/MorphoLex-en) and then edited. This file is therefore
+# licensed CC BY-NC-SA 4.0 (non-commercial, share-alike), not under the project's MIT license.
+# Syllable breaks come from the public-domain Moby Hyphenation List, with some edits.
+
+1 un+[hap/py] a y
+1 un+[cov/er] o er
+1 re+[o/pen] o e
+1 dis+[a/gree] a ee
+1 under+[wa/ter] a er
+1 super+[mar/ket] ar e
+1 super+[hu/man] u a
+1 [sud/den]+ly u e
+1 [qui/et]+ly i e
+1 [re/cent]+ly e e
+1 [ex/act]+ly e a
+1 [fi/nal]+ly i a
+1 [cer/tain]+ly er ai
+1 [won/der]+ful o er
+1 [pow/er]+ful ow er
+1 [col/or]+ful o or
+1 [fol/low]+ing o ow
+1 [both/er]+ing o er
+1 [cov/er]+ed o er
+1 [en/ter]+ed e er
+1 [hap/pen]+ed a e
+1 [fin/ish]+ed i i
+1 [con/nect]+ed o e
+1 [mu/sic]+al u i
+1 [trop/ic]+al o i
+1 [dig/it]+al i i
+1 [trav/el]+er a e
+1 [di/rect]+or i e
+1 [vis/it]+or i i
+1 [pun/ish]+ment u i
+
+1 dis+[hon/est] o e
+1 dis+[com/fort] o or
+1 dis+[con/nect] o e
+1 dis+[ap/pear] a ear
+1 re+[cy/cle] y le
+2 im+[pos/si/ble] o i le
+2 un+[u/su/al] u u a
+2 dis+[ad/van/tage] a a a (e)
+2 mis+[un/der/stand] u er a
+1 [em/ploy]+er e oy
+1 [de/sign]+er e i
+1 [pro/fess]+or o e
+1 [as/sist]+ant a i
+1 [de/stroy]+ed e oy
+2 [com/plain]+ing o ai
+2 [con/struct]+ing o u
+1 [cor/rect]+ly o e
+2 [com/plete]+ly o e (e)
+2 [ex/treme]+ly e e (e)
+2 [suc/cess]+ful u e
+2 [com/fort]+able o or
+2 [pre/dict]+able e i
+1 [e/quip]+ment e i
+2 [gov/ern]+ment o er
+2 [ar/range]+ment a a (e)
+2 [neigh/bor]+hood eigh or
+2 [ap/pear]+ance a ear
+2 [at/tract]+ive a a
+2 [de/tect]+ive e e
+2 [or/gan]+ize or a
+2 [con/nect]+ion o e
+2 [di/rect]+ion i e
+2 [sug/gest]+ion u e
+2 [pos/sess]+ion o e
+2 [dis/cov/er]+y i o er
+2 [de/vel/op]+ed e e o
+2 [un/der/stand]+ing u er a
+
+3 un+[pre/dict]+able e i
+3 un+[com/fort]+able o or
+3 un+[rea/son]+able ea o
+3 un+[a/void]+able a oi
+3 un+[ac/cept]+able a e
+3 un+[e/ven]+ly e e
+3 un+[suc/cess]+ful u e
+3 un+[em/ploy]+ment e oy
+3 dis+[a/gree]+ment a ee
+3 dis+[ap/pear]+ance a ear
+3 dis+[ap/point]+ment a oi
+3 dis+[re/spect]+ful e e
+3 dis+[con/nect]+ed o e
+3 dis+[or/der]+ly or er
+3 dis+[hon/est]+y o e
+3 im+[prop/er]+ly o er
+3 im+[per/son]+al er o
+3 un+[im/port]+ant i or
+
+3 un+[re/mark]+able e ar
+3 un+[ques/tion]+able e io
+3 un+[in/hab/it]+able i a i
+3 un+[ex/pect]+ed e e
+3 un+[con/di/tion]+al o i io
+3 un+[in/ten/tion]+al i e io
+3 un+[con/ven/tion]+al o e io
+3 un+[pro/fes/sion]+al o e io
+3 un+[e/mo/tion]+al e o io
+3 un+[of/fi/cial]+ly o i ia
+3 un+[for/tu/nate]+ly or u a (e)
+3 un+[cer/tain]+ty er ai
+3 un+[nec/es/sar/y] e e ar y
+3 un+[sym/pa/thet/ic] y a e i
+3 un+[en/thu/si/as/tic] e u i a i
+3 in+[de/pend]+ent e e
+3 in+[con/sist]+ent o i
+3 in+[ef/fect]+ive e e
+3 in+[def/i/nite]+ly e i i (e)
+3 in+[ac/cu/rate]+ly a u a (e)
+3 in+[ap/pro/pri/ate]+ly a o i a (e)
+3 in+[vis/i/ble] i i le
+3 in+[cred/i/ble] e i le
+3 in+[flex/i/ble] e i le
+3 ir+[reg/u/lar] e u ar
+3 ir+[re/spon/si/ble] e o i le
+3 ir+[re/place]+able e a (e)
+3 il+[log/ic]+al o i
+3 im+[pa/tient]+ly a ie
+3 im+[per/fect]+ion er e
+3 im+[prac/ti/cal] a i a
+3 non+[re/fund]+able e u
+3 inter+[na/tion]+al a io
+3 inter+[per/son]+al er o
+3 trans+[at/lan/tic] a a i
+3 anti+[so/cial] o ia
+3 anti+[bac/te/ri/al] a e i a
+3 semi+[cir/cle] ir le
+3 semi+[con/duct]+or o u
+3 sub+[con/scious]+ly o iou
+3 hyper+[sen/si/tive] e i i (e)
+3 auto+[bi/og/ra/phy] i o a y
+3 photo+[syn/the/sis] y e i
+3 over+[re/act]+ion e a
+3 over+[pro/tect]+ive o e
+3 over+[con/fi/dent] o i e
+3 over+[pop/u/la/tion] o u a io
+3 under+[de/vel/op]+ed e e o
+3 under+[es/ti/mate] e i a (e)
+3 mis+[cal/cu/late] a u a (e)
+3 mis+[com/mu/ni/cate] o u i a (e)
+3 mis+[in/ter/pret]+ed i er e
+3 mis+[rep/re/sent]+ed e e e
+3 dis+[sat/is/fac/tion] a i a io
+3 dis+[cour/age]+ment our a (e)
+3 dis+[con/tin/ue] o i ue
+3 dis+[in/te/grate] i e a (e)
+3 dis+[in/fect]+ant i e
+3 re+[con/struct]+ion o u
+3 re+[con/sid/er] o i er
+3 re+[in/tro/duce] i o u (e)
+3 re+[dis/cov/er]+y i o er
+3 re+[ar/range]+ment a a (e)
+3 pre+[his/tor/ic] i or i
+3 pre+[de/ter/mine] e er i (e)
+3 [rec/om/mend]+ation e o e
+3 [trans/port]+ation a or
+3 [trans/form]+ation a or
+3 [in/ter/pret]+ation i er e
+3 [con/sid/er]+ation o i er
+3 [doc/u/ment]+ation o u e
+3 [pres/ent]+ation e e
+3 [in/ter/rupt]+ion i er u
+3 [con/tra/dict]+ion o a i
+3 [en/ter/tain]+ment e er ai
+3 [ac/com/plish]+ment a o i
+3 [em/bar/rass]+ment e ar a
+3 [es/tab/lish]+ment e a i
+3 [en/cour/age]+ment e our a (e)
+3 [cham/pi/on]+ship a i o
+3 [com/pan/ion]+ship o a io
+3 [cit/i/zen]+ship i i e
+3 [re/la/tion]+ship e a io
+3 [thought/ful]+ness ough u
+3 [un/der/stand]+able u er a
+3 [pho/to/graph]+ic o o a
+3 [char/ac/ter]+istic ar a er
+3 [sci/en/tif/ic]+ally i e i i
+3 [e/lec/tric]+ity e e i
+3 [per/son/al]+ity er o a
+3 [pop/u/lar]+ity o u ar
+3 [na/tion/al]+ity a io a
+3 [o/rig/i/nal]+ity o i i a
+3 [moun/tain]+ous ou ai
+3 [haz/ard]+ous a ar
+3 [mar/vel]+ous ar e
+3 [tra/di/tion]+al a i io
+3 [ed/u/ca/tion]+al e u a io
+3 [con/ver/sa/tion]+al o er a io
+3 [ac/ci/den/tal]+ly a i e a
+3 [oc/ca/sion/al]+ly o a io a
+3 [im/me/di/ate]+ly i e i a (e)
+3 [ap/prox/i/mate]+ly a o i a (e)
+3 [par/tic/u/lar]+ly ar i u ar
+3 [ar/ti/fi/cial]+ly ar i i ia
+
+trap reach re
+trap real re
+trap rest re
+trap uncle un
+trap ready re
+trap pretty pre
+trap dish dis
+trap red ed
+trap king ing
+trap bring ing
+trap spring ing
+trap feed ed
+trap sled ed
+trap her er
+trap never er
+trap silver er
+trap table able
+trap jelly ly
+trap family ly
+trap station tion

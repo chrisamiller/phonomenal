@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, scheduler, writing
+from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, scheduler, slicer, writing
 from .config import DATA_DIR, ROOT, load_settings
 from .grading import grade
 from .store import open_store
@@ -64,15 +64,17 @@ def _bad(e: ValueError):
 # Each activity's in-progress state, so a reload carries on where she left off. Kept for the day it was
 # saved (server local time, i.e. the family's time zone); after midnight it's ignored and she starts fresh.
 SAVED = "saved_progress"
-ACTIVITIES = ("spelling", "writing", "split", "match", "change")
+ACTIVITIES = ("spelling", "writing", "split", "match", "change", "slicer")
 PAGES = ("/", "/progress", "/say")
 
 
 def _saved(activity: str) -> dict | None:
     d = store.get_doc(SAVED, activity)
     state = d["state"] if d and d.get("state") and d.get("date") == scheduler.today().isoformat() else None
-    # Word chains edited since then: start fresh, as answers are checked against the current file.
+    # Word chains or slicer words edited since then: start fresh, as answers are checked against the current file.
     if state and activity == "change" and not chains.are_current(state.get("chains", [])):
+        return None
+    if state and activity == "slicer" and not slicer.are_current(state.get("items", [])):
         return None
     return state
 
@@ -386,6 +388,40 @@ def change_finish():
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "change"), settings)}
 
 
+# ---------------------------------------------------------------- word slicer
+
+@app.post("/api/slicer/session")
+def slicer_session():
+    sess = slicer.new_session(store, load_settings()["slicer"])
+    clips = slicer.clips(store, sess["items"])
+    return {"session": sess["session"],
+            "items": [{**w, "audio_url": store.media_url(clips.get(w["word"]))} for w in sess["items"]],
+            "prefixes": slicer.PREFIXES, "suffixes": slicer.SUFFIXES}
+
+
+class SlicerSaid(BaseModel):
+    session: str
+    word: str
+    got_it: bool
+    attempt: int
+
+
+@app.post("/api/slicer/said")
+def slicer_said(a: SlicerSaid):
+    try:
+        slicer.said(store, a.session, a.word, a.got_it, a.attempt)
+    except ValueError as e:
+        _bad(e)
+    return {"ok": True}
+
+
+@app.post("/api/slicer/finish")
+def slicer_finish():
+    settings = load_settings()
+    _clear_saved("slicer")
+    return {"awards": _with_achievements(missions.complete_activity(store, settings, "slicer"), settings)}
+
+
 # ---------------------------------------------------------------- aquarium
 
 @app.get("/api/aquarium")
@@ -475,7 +511,7 @@ def progress_report():
         })
     recent = [{**r, "word": words[r["id"]]["word"] if r["id"] in words else r["id"]} for r in reviews[-50:][::-1]]
     return {"words": rows, "recent": recent, "practice_day": meta["practice_day"],
-            "last_practice_date": meta["last_practice_date"], **_levels_report(words, progress, day)}
+            "last_practice_date": meta["last_practice_date"], "slicer": slicer.report(store), **_levels_report(words, progress, day)}
 
 
 def _levels_report(words: dict, progress: dict, day: int) -> dict:

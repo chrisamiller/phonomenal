@@ -1,7 +1,7 @@
 # Daily missions & gamification: design decisions
 
 Status: all built: mission, weekly goal, day streaks, credits, achievements, writing,
-sound splitting, sound match, change the word, aquarium.
+sound splitting, sound match, change the word, word slicer, aquarium.
 
 ## Daily mission
 - A day = spelling + 1–2 other activities; the child chooses which.
@@ -64,6 +64,20 @@ sound splitting, sound match, change the word, aquarium.
 - A word that sounds the same (steel for steal) isn't a miss; she's asked for the other spelling.
 
 Both word-chain tools pick the least-played chains first.
+
+## Word Slicer (long words)
+- Four steps: peel off the prefix and suffix, dot the vowels, slice the root into syllables, say the word.
+- She taps letters to peel, rather than drawing a box. There's no timer.
+- 3 words and 1 trap per session, from `app/slicer_words.txt` (190 words, 20 traps). Most are hard
+  (unprofessional, reconstruction). About one session in three opens with an easier word
+  (`easier_word_chance`). Hard words don't repeat until all 123 have come up.
+- A trap (reach, uncle) only looks as if it has a prefix or suffix.
+- After two misses on a step, the answer pulses.
+- With one consonant between two vowels, a slice on either side is accepted (ca-bin), then settles to cab-in.
+- Peeled parts stay whole even when speech splits them differently (connect + ion). The exception is -ed:
+  when it isn't its own beat, it snaps back onto the last syllable (hap-pened).
+- She says the word before hearing it, then answers "Did you get it right?" Her answer shows on the
+  progress page and never affects credits.
 
 ## Credits economy
 - Earned for effort, never for accuracy or button choices. Each activity pays in full once per day;

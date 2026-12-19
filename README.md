@@ -3,7 +3,7 @@
 A spelling and phonics practice app.
 
 Each day is a **mission**: spelling plus one or two extra activities she picks (writing,
-sound splitting, sound match, changing words one sound at a time). Finished activities earn credits for decorating an
+sound splitting, sound match, changing words one sound at a time, slicing up long words). Finished activities earn credits for decorating an
 aquarium, with achievements along the way and a weekly goal of 5 practice days. After the
 mission is done, games can be replayed for smaller bonus credits (capped per day).
 Design notes: `docs/gamification.md`.
@@ -97,6 +97,12 @@ word and isn't shown). "Change the word" uses `app/word_chains.txt`: one chain p
 each one sound from the last. Restart the app after editing either file. Words with no recorded clip
 use the browser's voice.
 
+Word Slicer uses `app/slicer_words.txt` (the format is explained at the top of the file); restart
+the app after editing it. `[slicer]` in `settings.toml` sets how many words a session has and how
+often an easier one turns up. Most words share their spelling clip. `python -m app.cli slicer-audio`
+lists the ones with no clip, and adding `--make` creates them with Google TTS in
+`data/media/slicer/`. They don't join the spelling list. Upload them with the rest of `data/media`.
+
 CSV columns: `word,sentence,tags` (sentence and tags are optional; separate multiple tags with
 `;`). Adding words or sentences never generates audio; missing clips join the audio queue
 (`audio-queue`), and the browser's voice fills in until they exist. To change sentences:
@@ -150,6 +156,7 @@ app/ranking.py    word difficulty levels for introducing new words
 app/aquarium.py   decorating projects (aquarium), shop, gallery
 app/match.py      sound match: clip mapping, rounds, scoring
 app/chains.py     word chains: say it out loud, change the word
+app/slicer.py     Word Slicer: word list, sessions, report
 app/scheduler.py  FSRS wrapper, session mixing, mastery
 app/grading.py    answer checking + letter highlighting
 app/store.py      storage: LocalStore (data/db.json) or FirestoreStore; backups (dump/restore)
@@ -169,5 +176,7 @@ static/           the web app (plain HTML/CSS/JS modules in static/js, no build 
 
 ## License
 
-MIT (see `LICENSE`). The CMU Pronouncing Dictionary in `data/phonics/` keeps its own BSD licence
-(`data/phonics/LICENSE`).
+MIT (see `LICENSE`). The CMU Pronouncing Dictionary in `data/phonics/` keeps its own BSD license
+(`data/phonics/LICENSE`). `app/slicer_words.txt` was drafted with
+[MorphoLex-en](https://github.com/hugomailhot/MorphoLex-en) and is licensed CC BY-NC-SA 4.0
+(non-commercial, share-alike); see the credit at the top of the file.

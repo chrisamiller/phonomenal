@@ -5,7 +5,7 @@ from . import economy
 from .scheduler import today, utcnow
 
 MISSIONS = "missions"
-ACTIVITIES = ("spelling", "writing", "split", "match", "change")
+ACTIVITIES = ("spelling", "writing", "split", "match", "change", "slicer")
 
 
 def get_today(store) -> dict:

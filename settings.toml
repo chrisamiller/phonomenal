@@ -112,7 +112,7 @@ replace_sources = ["macos-say"]
 
 [mission]
 weekly_goal = 5                 # mission days per week (Monday to Sunday)
-extras = ["writing", "split", "match", "change"]   # activities she can add to spelling
+extras = ["writing", "split", "match", "change", "slicer"]   # activities she can add to spelling
 min_extras = 1
 max_extras = 2
 
@@ -140,6 +140,11 @@ cards_per_round = 8
 
 [change]                # "Change the word"; chains are in app/word_chains.txt
 chains_per_session = 3  # 5 changes in each
+
+[slicer]                # "Word Slicer"; words are in app/slicer_words.txt
+words_per_session = 3
+easier_word_chance = 0.35  # how often the first word is an easier one (level 1 or 2); the rest are hard
+traps_per_session = 1   # words like "reach" that only look as if they have a prefix or suffix
 
 [auth]
 # The sign-in page. The password isn't kept here: set SPELLING_PASSWORD in the environment

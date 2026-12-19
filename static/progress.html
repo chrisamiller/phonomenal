@@ -63,6 +63,10 @@
     <h2>Recent answers</h2>
     <div class="scroll"><table><thead><tr><th>When</th><th>Word</th><th>Typed</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div>
 
+    <h2>Word Slicer</h2>
+    <p class="muted">Long words read out loud. These are the student's own answers to "Did you get it right?"</p>
+    <div class="scroll"><table><thead><tr><th>When</th><th>Word</th><th>Result</th><th class="num">Tries</th></tr></thead><tbody id="slicer"></tbody></table></div>
+
     <h2>All words</h2>
     <div class="controls">
       <input id="q" placeholder="Search words">
@@ -128,6 +132,8 @@ function render() {
   $("recent").replaceChildren(...data.recent.map((r) => row(
     cell(fmt(r.ts)), cell(r.word), cell(r.typed),
     cell(r.correct ? `✓ ${r.rating}${r.spot_check ? " (spot check)" : ""}` : "✗ missed"))));
+  $("slicer").replaceChildren(...(data.slicer.length ? data.slicer.map((r) => row(
+    cell(fmt(r.ts)), cell(r.word), cell(r.got_it ? "✓ got it" : "✗ not yet"), cell(r.tries, "num"))) : [emptyRow(4, "None yet")]));
   $("clock").textContent = data.last_practice_date
     ? `Practice day ${data.practice_day} · last practised ${data.last_practice_date}. Schedules count practice days only; days off don't count.`
     : "No practice yet.";

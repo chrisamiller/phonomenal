@@ -192,7 +192,9 @@ class LocalStore:
 
     # --- media ---
     def save_media(self, name: str, data: bytes) -> None:
-        (self.media_dir / name).write_bytes(data)
+        path = self.media_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
 
     def has_media(self, name: str) -> bool:
         return (self.media_dir / name).exists()

@@ -12,6 +12,7 @@
   python -m app.cli build-phonics                # letter-to-sound data for sound splitting
   python -m app.cli rank-words [--show 100]      # difficulty levels for introducing new words
   python -m app.cli build-sound-intros           # "The sound is /s/, as in sun" clips for sound match
+  python -m app.cli slicer-audio [--make]        # Word Slicer clips still missing (--make: Google TTS)
   python -m app.cli export-backup [backup.json]  # everything, as one JSON file
   python -m app.cli restore-backup backup.json   # replace everything with a backup (asks first)
   python -m app.cli stats
@@ -33,7 +34,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import phonics, ranking, tts, writing
+from . import phonics, ranking, slicer, tts, writing
 from .anki import read_apkg, slug
 from .config import DATA_DIR, load_settings
 from .scheduler import current_day, new_meta, status, today, utcnow
@@ -189,6 +190,18 @@ def generate_audio(store: LocalStore, engine: str, voice: str | None, limit: int
         save()
         pool.shutdown()
     print(f"generated {done} clips" + (f"; {failed} failed (run again to retry)" if failed else ""))
+
+
+def slicer_audio(store: LocalStore, make: bool, voice: str | None, rate: float) -> None:
+    """Clips for Word Slicer words that aren't spelling words. Kept apart so they don't join her word list."""
+    missing = slicer.missing_clips(store)
+    print(f"{len(missing)} Word Slicer clips missing" + (f": {', '.join(missing)}" if missing else ""))
+    if not (make and missing):
+        return
+    from . import tts_google
+    for n, word in enumerate(missing, 1):
+        store.save_media(slicer.clip_name(word), tts_google.synthesize(word, voice or tts_google.DEFAULT_VOICE, rate))
+        print(f"  [{n}/{len(missing)}] {word}")
 
 
 def tts_sample(voices: list[str], texts: list[str], rate: float, out: Path, play: bool) -> None:
@@ -360,6 +373,10 @@ def main(argv=None) -> None:
     p.add_argument("--limit", type=int)
     p.add_argument("--replace", action="append", default=[], metavar="SOURCE",
                    help="also redo clips from this source, e.g. --replace anki for one consistent voice")
+    p = sub.add_parser("slicer-audio")
+    p.add_argument("--make", action="store_true", help="make the missing clips with Google TTS")
+    p.add_argument("--voice", help="e.g. en-US-Chirp3-HD-Leda")
+    p.add_argument("--rate", type=float, default=0.9)
     p = sub.add_parser("tts-sample")
     p.add_argument("--voices", default="Leda,Kore,Aoede,Achernar,Charon,Puck")
     p.add_argument("--text", action="append", help="repeatable; defaults to a word and a sentence")
@@ -419,6 +436,8 @@ def main(argv=None) -> None:
         rank_words(store, args.show, args.csv)
     elif args.cmd == "generate-audio":
         generate_audio(store, args.engine, args.voice, args.limit, args.rate, args.workers, args.replace)
+    elif args.cmd == "slicer-audio":
+        slicer_audio(store, args.make, args.voice, args.rate)
     elif args.cmd == "tts-sample":
         texts = args.text or ["necessary", "We packed everything we needed for the long trip."]
         tts_sample([v.strip() for v in args.voices.split(",")], texts, args.rate, args.out, args.play)

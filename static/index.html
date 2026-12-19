@@ -184,6 +184,36 @@
     </div>
   </section>
 
+  <!-- ============ WORD SLICER ============ -->
+  <section id="slicer" class="screen" hidden>
+    <button class="back" data-home>← Mission</button>
+    <div class="progress"><div id="slicer-bar"></div></div>
+    <ol id="slicer-steps" class="sl-steps">
+      <li data-step="peel">Peel</li><li data-step="dot">Dot</li><li data-step="slice">Slice</li><li data-step="say">Say it</li>
+    </ol>
+    <p class="headline" id="slicer-prompt"></p>
+    <div id="slicer-stage" class="sl-stage">
+      <div class="sl-tray"><span id="slicer-prefix" class="sl-chip"></span><span id="slicer-suffix" class="sl-chip"></span></div>
+      <div id="slicer-word" class="sl-word"></div>
+      <div class="sl-belt"></div>
+    </div>
+    <p id="slicer-note" class="feedback" aria-live="polite"></p>
+    <div id="slicer-peel-actions" class="sl-actions">
+      <button id="slicer-peel" class="big primary">Peel</button>
+      <button id="slicer-whole" class="big">Nothing to peel</button>
+    </div>
+    <div id="slicer-say-actions" hidden>
+      <div class="listen"><button id="slicer-hear" class="sound">🔊 Hear it</button></div>
+      <div id="slicer-ask" hidden>
+        <p class="headline">Did you get it right?</p>
+        <div class="sl-actions">
+          <button id="slicer-yes" class="big primary">Yes</button>
+          <button id="slicer-notyet" class="big">Not yet</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ AQUARIUM ============ -->
   <section id="aquarium" class="screen wide" hidden>
     <button class="back" data-home>← Mission</button>
