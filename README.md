@@ -2,11 +2,12 @@
 
 A spelling and phonics practice app.
 
-Each day is a **mission**: spelling plus one or two extra activities she picks (writing,
+Each day is a **mission**: 20 spelling words plus two other activities she picks (writing,
 sound splitting, sound match, changing words one sound at a time, slicing up long words,
 spotting the spelling that looks right). Finished activities earn credits for decorating an
-aquarium, with achievements along the way and a weekly goal of 5 practice days. After the
-mission is done, games can be replayed for smaller bonus credits (capped per day).
+aquarium, with achievements along the way and a weekly goal of 5 practice days. An activity
+finished twice in a week isn't offered for the mission again until Monday. After the mission is done,
+any game can be played for bonus credits (replays are capped per day).
 Design notes: `docs/gamification.md`.
 
 The spelling part is adaptive spaced-repetition practice. The child hears a word (and optionally a

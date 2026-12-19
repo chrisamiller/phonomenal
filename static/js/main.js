@@ -10,7 +10,7 @@ import { $, api, el, setBalance, show } from "./ui.js";
 import { startWriting } from "./writing.js";
 
 const ACTIVITIES = {
-  spelling: { icon: "🔤", name: "Spelling", blurb: "25 words", start: startSpelling },
+  spelling: { icon: "🔤", name: "Spelling", blurb: "20 words", start: startSpelling },
   writing: { icon: "✍️", name: "Writing", blurb: "Answer today's question", start: startWriting },
   split: { icon: "✂️", name: "Sound splitting", blurb: "Count and split the sounds", start: startSplit },
   match: { icon: "👂", name: "Sound match", blurb: "Find words with a sound", start: startMatch },
@@ -58,29 +58,35 @@ function activityRow(id, done, bonus, repeatCredits, saved) {
 }
 
 function drawChoices(h) {
-  picked = new Set();
+  picked = new Set(h.required);
   const range = h.min_extras === h.max_extras ? `${h.min_extras}` : `${h.min_extras} or ${h.max_extras}`;
-  $("choose-range").textContent = range;
-  const options = h.extras.filter((a) => a !== "writing" || h.has_prompts);
+  const names = h.required.map((id) => ACTIVITIES[id].name).join(" and ");
+  const open = h.max_extras - h.required.length;
+  $("choose-text").textContent = !names ? `Spelling, plus pick ${range}:`
+    : open ? `Spelling and ${names}, plus pick ${open}:` : `Today it's spelling, ${names}.`;
+  // Required ones come first, already picked.
+  const options = [...h.required, ...h.options.filter((a) => !h.required.includes(a))];
   $("extra-cards").replaceChildren(...options.map((id) => {
     const a = ACTIVITIES[id];
-    const soon = !h.extras.includes(id);
+    const required = h.required.includes(id);
     const card = el("button", {
-      class: "choice-card", disabled: soon, "aria-pressed": "false",
+      class: "choice-card", "aria-pressed": String(required),
       onclick: () => {
+        if (required) return;
         if (picked.has(id)) picked.delete(id);
         else if (picked.size < h.max_extras) picked.add(id);
         for (const c of $("extra-cards").children) c.setAttribute("aria-pressed", String(picked.has(c.dataset.id)));
         $("choose-go").disabled = picked.size < h.min_extras;
       },
     }, el("span", { class: "cc-icon" }, a.icon), el("strong", {}, a.name),
-       el("span", { class: "muted" }, soon ? "Coming soon" : a.blurb));
+       el("span", { class: "muted" }, a.blurb));
     card.dataset.id = id;
     return card;
   }));
-  $("choose-go").disabled = true;
+  $("choose-go").disabled = picked.size < h.min_extras;
   $("choose-go").onclick = async () => {
-    await api("/api/mission/choose", { extras: [...picked] });
+    // Refused only when the choices have changed since the page was drawn: show the new ones.
+    await api("/api/mission/choose", { extras: [...picked] }).catch(() => {});
     loadHome();
   };
 }

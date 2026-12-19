@@ -32,6 +32,10 @@ def parse_prompts(path: Path) -> list[dict]:
     return out
 
 
+def has_prompts(store) -> bool:
+    return any(p["status"] == "approved" for p in store.docs(PROMPTS).values())
+
+
 def import_prompts(store, path: Path) -> tuple[int, int]:
     """Add new prompts and retire ones no longer in the file (kept for old responses)."""
     incoming = {p["id"]: p for p in parse_prompts(path)}

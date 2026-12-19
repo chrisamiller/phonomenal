@@ -1,7 +1,7 @@
-"""Daily missions: spelling plus 1-2 chosen activities, a weekly goal, and the credits they earn."""
+"""Daily missions: spelling plus two chosen activities, a weekly goal, and the credits they earn."""
 from datetime import date, timedelta
 
-from . import economy
+from . import economy, writing
 from .scheduler import today, utcnow
 
 MISSIONS = "missions"
@@ -20,11 +20,43 @@ def get_today(store) -> dict:
             "completed_at": None, "returning": False, "practice_day": meta.get("practice_day")}
 
 
+def _plays(m: dict) -> dict:
+    """How often each activity was finished that day (missions from before plays were counted: once)."""
+    return m.get("plays") or {a: 1 for a in m["done"]}
+
+
+def week_plays(store) -> dict[str, int]:
+    """How often each activity has been finished this week (Monday to Sunday), bonus plays included."""
+    week, plays = economy.iso_week(today()), {}
+    for m in store.docs(MISSIONS).values():
+        if m.get("iso_week") == week:
+            for a, n in _plays(m).items():
+                plays[a] = plays.get(a, 0) + n
+    return plays
+
+
+def choices(store, settings: dict) -> dict:
+    """What she can pick from today: `options`, and those of them that are `required`.
+
+    An activity already played enough this week isn't offered. When the ones left only just fill the
+    mission, they are required; when they can't fill it, the others come back for the open places.
+    """
+    cfg = settings["mission"]
+    everything = [a for a in cfg["extras"] if a != "writing" or writing.has_prompts(store)]
+    plays = week_plays(store)
+    left = [a for a in everything if plays.get(a, 0) < cfg["max_weekly_plays"]]
+    return {"options": left if len(left) >= cfg["min_extras"] else everything,
+            "required": left if len(left) <= cfg["max_extras"] else []}
+
+
 def choose(store, settings: dict, extras: list[str]) -> dict:
     cfg = settings["mission"]
     extras = [e for e in dict.fromkeys(extras) if e in cfg["extras"]]
     if not cfg["min_extras"] <= len(extras) <= cfg["max_extras"]:
         raise ValueError(f"choose {cfg['min_extras']}-{cfg['max_extras']} of {cfg['extras']}")
+    can = choices(store, settings)
+    if not set(extras) <= set(can["options"]) or not set(can["required"]) <= set(extras):
+        raise ValueError(f"choose from {can['options']}, including {can['required']}")
     m = get_today(store)
     m["chosen"] = ["spelling"] + extras
     store.put_docs(MISSIONS, [m])
@@ -45,6 +77,8 @@ def complete_activity(store, settings: dict, activity: str) -> list[dict]:
     credits = settings["credits"]
     m = get_today(store)
     awards = []
+    plays = _plays(m)
+    m["plays"] = {**plays, activity: plays.get(activity, 0) + 1}
     if activity not in m["done"]:
         m["done"][activity] = utcnow().isoformat()
         awards.append(economy.award(store, "activity", credits["activity"], activity))

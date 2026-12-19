@@ -121,9 +121,10 @@ def home():
         "week": missions.week_summary(store, settings),
         "balance": economy.balance(store),
         "extras": extras,
+        **missions.choices(store, settings),
         "min_extras": settings["mission"]["min_extras"],
         "max_extras": settings["mission"]["max_extras"],
-        "has_prompts": any(p["status"] == "approved" for p in store.docs(writing.PROMPTS).values()),
+        "has_prompts": writing.has_prompts(store),
         "repeat_credits": missions.repeat_credits_available(store, settings),
         "saved": {a: st.get("label") or "in progress" for a in ACTIVITIES if (st := _saved(a))},
     }

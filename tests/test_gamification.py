@@ -52,8 +52,8 @@ def test_mission_flow_and_credits(client):
     c, main = client
     home = c.get("/api/home").json()
     assert home["mission"]["chosen"] is None and home["balance"] == 0 and home["has_prompts"]
-    assert c.post("/api/mission/choose", json={"extras": []}).status_code == 400
-    assert c.post("/api/mission/choose", json={"extras": ["writing"]}).json()["chosen"] == ["spelling", "writing"]
+    assert c.post("/api/mission/choose", json={"extras": ["writing"]}).status_code == 400
+    assert c.post("/api/mission/choose", json={"extras": ["writing", "split"]}).json()["chosen"] == ["spelling", "writing", "split"]
 
     awards = c.post("/api/activity/done", json={"activity": "spelling"}).json()["awards"]
     assert [a["source"] for a in awards if a["kind"] == "credits"] == ["activity"]
@@ -61,6 +61,7 @@ def test_mission_flow_and_credits(client):
     again = c.post("/api/activity/done", json={"activity": "spelling"}).json()["awards"]
     assert [a["source"] for a in again] == ["activity_repeat"]
 
+    c.post("/api/split/finish")
     today = c.get("/api/writing/today").json()
     assert today["prompt"]["text"] in ("What is the best season?", "What makes you laugh?")
     assert c.post("/api/writing/submit", json={"text": "Too short."}).status_code == 400
@@ -70,10 +71,10 @@ def test_mission_flow_and_credits(client):
     kinds = {(a["kind"], a.get("source") or a.get("id")) for a in r["awards"]}
     assert ("credits", "mission") in kinds
     assert ("achievement", "first-splash") in kinds and ("achievement", "first-draft") in kinds
-    # activity 20 + repeat 10 + activity 20 + mission 40 + first-splash 10 + first-draft 10,
+    # activity 20 + repeat 10 + 2 activities 40 + mission 40 + first-splash 10 + first-draft 10,
     # plus Early Bird / Night Owl / Weekend Warrior, depending on when the test runs
     clock = sum(a["credits"] for a in r["awards"] if a.get("achievement") in ("early-bird", "night-owl", "weekend-warrior"))
-    assert credits(main) == 110 + clock
+    assert credits(main) == 130 + clock
     assert c.get("/api/writing/today").json()["done"]
     csv = c.get("/api/export/writing").text
     assert "We swim every day." in csv
@@ -132,9 +133,10 @@ def test_trophy_shelf_hides_hidden(client):
     c, _ = client
     shelf = c.get("/api/trophies").json()
     assert shelf["items"] == [] and shelf["unearned"] == len(main_achievements())
-    c.post("/api/mission/choose", json={"extras": ["split"]})
+    c.post("/api/mission/choose", json={"extras": ["split", "match"]})
     c.post("/api/activity/done", json={"activity": "spelling"})
     c.post("/api/split/finish")
+    c.post("/api/match/finish")
     shelf = c.get("/api/trophies").json()
     assert [i["id"] for i in shelf["items"] if i["today"]] == ["first-splash"] or "first-splash" in {i["id"] for i in shelf["items"]}
     assert all(i["today"] for i in shelf["items"])
@@ -200,7 +202,7 @@ def test_streak_achievements_repeat(client):
 
 def test_bonus_replays_earn_capped_credits(client):
     c, main = client
-    c.post("/api/mission/choose", json={"extras": ["split"]})
+    c.post("/api/mission/choose", json={"extras": ["split", "match"]})
     first = c.post("/api/split/finish").json()["awards"]
     assert any(a.get("source") == "activity" for a in first)
     settings = main.load_settings()

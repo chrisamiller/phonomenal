@@ -1,7 +1,7 @@
 # Spelling practice settings. Changes take effect on the next session (no restart needed).
 
 [session]
-size = 25                 # target number of words per session
+size = 20                 # target number of words per session
 easy_fraction = 0.5       # well-known words: confidence builders
 medium_fraction = 0.3
 challenge_fraction = 0.2  # hard words + brand new words
@@ -113,8 +113,9 @@ replace_sources = ["macos-say"]
 [mission]
 weekly_goal = 5                 # mission days per week (Monday to Sunday)
 extras = ["writing", "split", "match", "change", "slicer", "radar"]   # activities she can add to spelling
-min_extras = 1
+min_extras = 2
 max_extras = 2
+max_weekly_plays = 2            # an activity finished this often this week isn't offered for the mission (bonus play still is)
 
 # Credits are for effort, never accuracy. See the economy report on the progress page.
 [credits]

@@ -44,12 +44,12 @@ def test_say_is_a_resource_not_an_activity(client):  # noqa: F811
     # The least-played chains come first, so nothing repeats until all 100 have been shown.
     assert len({tuple(c.post("/api/say/chain").json()["words"]) for _ in range(100)}) == 100
     assert c.get("/api/home").json() == before and "say" not in before["extras"]
-    assert c.post("/api/mission/choose", json={"extras": ["say"]}).status_code == 400
+    assert c.post("/api/mission/choose", json={"extras": ["say", "split"]}).status_code == 400
 
 
 def test_mission_chosen_before_say_was_removed_can_finish(client):  # noqa: F811
     c, main = client
-    c.post("/api/mission/choose", json={"extras": ["change"]})
+    assert c.post("/api/mission/choose", json={"extras": ["change", "split"]}).status_code == 200
     m = main.missions.get_today(main.store)
     main.store.put_docs(main.missions.MISSIONS, [{**m, "chosen": ["spelling", "change", "say"]}])
     assert c.get("/api/home").json()["mission"]["chosen"] == ["spelling", "change"]
@@ -79,7 +79,7 @@ def test_homophone_is_not_a_miss(client):  # noqa: F811
 
 def test_change_can_be_chosen_and_saved(client):  # noqa: F811
     c, _ = client
-    assert c.post("/api/mission/choose", json={"extras": ["change"]}).status_code == 200
+    assert c.post("/api/mission/choose", json={"extras": ["change", "split"]}).status_code == 200
     assert c.post("/api/saved/change", json={"state": {"idx": 1, "label": "1 of 10 words"}}).status_code == 200
     assert c.get("/api/saved/change").json()["state"]["idx"] == 1
     # A session whose chain is no longer in the file can't be finished, so it isn't resumed.

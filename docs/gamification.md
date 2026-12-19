@@ -4,8 +4,12 @@ Status: all built: mission, weekly goal, day streaks, credits, achievements, wri
 sound splitting, sound match, change the word, word slicer, word radar, aquarium.
 
 ## Daily mission
-- A day = spelling + 1–2 other activities; the child chooses which.
-- **Spelling:** a fixed 15 words (no timer). Tune `session.size` as needed.
+- A day = spelling + 2 other activities; the child chooses which.
+- **Variety:** an activity finished twice this week (Monday to Sunday, bonus plays included) isn't offered
+  for the mission, but can still be played as bonus practice. When only two are left under that limit, both are
+  required. When one is left, it is required and the other place can be anything. When none are left, all
+  are offered again. The limit is `mission.max_weekly_plays`.
+- **Spelling:** a fixed 20 words (no timer). Tune `session.size` as needed.
 - **Weekly goal:** 5 mission days per week, Monday to Sunday. Missing it costs nothing.
 - **Rematch cards:** words missed before come back as "Rematch!", with a credit bonus.
 - If nothing is due and today's new words are used up, the session fills with extra new words (`top_up_with_new`).
