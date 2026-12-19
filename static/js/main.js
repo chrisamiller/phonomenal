@@ -2,6 +2,7 @@ import { openAquarium } from "./aquarium.js";
 import { startSpelling } from "./spelling.js";
 import { startChange } from "./change.js";
 import { startMatch } from "./match.js";
+import { startRadar } from "./radar.js";
 import { startSlicer } from "./slicer.js";
 import { startSplit } from "./split.js";
 import { openTrophies } from "./trophies.js";
@@ -15,6 +16,7 @@ const ACTIVITIES = {
   match: { icon: "👂", name: "Sound match", blurb: "Find words with a sound", start: startMatch },
   change: { icon: "🔁", name: "Change the word", blurb: "Change one sound to make a new word", start: startChange },
   slicer: { icon: "🍉", name: "Word Slicer", blurb: "Slice long words into parts", start: startSlicer },
+  radar: { icon: "📡", name: "Word Radar", blurb: "Spot the real spelling", start: startRadar },
 };
 
 let picked = new Set();

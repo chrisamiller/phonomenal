@@ -1,7 +1,7 @@
 # Daily missions & gamification: design decisions
 
 Status: all built: mission, weekly goal, day streaks, credits, achievements, writing,
-sound splitting, sound match, change the word, word slicer, aquarium.
+sound splitting, sound match, change the word, word slicer, word radar, aquarium.
 
 ## Daily mission
 - A day = spelling + 1–2 other activities; the child chooses which.
@@ -78,6 +78,17 @@ Both word-chain tools pick the least-played chains first.
   when it isn't its own beat, it snaps back onto the last syllable (hap-pened).
 - She says the word before hearing it, then answers "Did you get it right?" Her answer shows on the
   progress page and never affects credits.
+
+## Word Radar (what looks right)
+- Trains **orthographic processing**: knowing a real spelling, or a possible one, by sight.
+- Two blocks of 12 pairs, kept apart so each has one goal: **Real or Sound-Alike** (`receive` /
+  `recieve`) and **English or Impossible** (made-up words, `flark` / `fglark`).
+- Nothing is read aloud before she chooses, since the sound can't help. After that, tapping the right
+  word plays it. Made-up words are never said aloud, so they have no clips.
+- No timer. A hit moves on by itself; a miss shows the chunk that gives the wrong one away, with a short
+  reason, and waits for Next. A missed pair returns once a few rounds later, and again next session.
+- The streak is only a counter on the screen. Credits are fixed, as everywhere: effort, not accuracy.
+- Four levels for each block, moving up at 8 of the last 10 right and down at 5 or fewer.
 
 ## Credits economy
 - Earned for effort, never for accuracy or button choices. Each activity pays in full once per day;

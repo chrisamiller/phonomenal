@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, scheduler, slicer, writing
+from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, radar, scheduler, slicer, writing
 from .config import DATA_DIR, ROOT, load_settings
 from .grading import grade
 from .store import open_store
@@ -64,17 +64,19 @@ def _bad(e: ValueError):
 # Each activity's in-progress state, so a reload carries on where she left off. Kept for the day it was
 # saved (server local time, i.e. the family's time zone); after midnight it's ignored and she starts fresh.
 SAVED = "saved_progress"
-ACTIVITIES = ("spelling", "writing", "split", "match", "change", "slicer")
+ACTIVITIES = ("spelling", "writing", "split", "match", "change", "slicer", "radar")
 PAGES = ("/", "/progress", "/say")
 
 
 def _saved(activity: str) -> dict | None:
     d = store.get_doc(SAVED, activity)
     state = d["state"] if d and d.get("state") and d.get("date") == scheduler.today().isoformat() else None
-    # Word chains or slicer words edited since then: start fresh, as answers are checked against the current file.
+    # Word chains, slicer words or radar pairs edited since then: start fresh, as answers are checked against the current file.
     if state and activity == "change" and not chains.are_current(state.get("chains", [])):
         return None
     if state and activity == "slicer" and not slicer.are_current(state.get("items", [])):
+        return None
+    if state and activity == "radar" and not radar.are_current(state.get("items", [])):
         return None
     return state
 
@@ -422,6 +424,37 @@ def slicer_finish():
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "slicer"), settings)}
 
 
+# ---------------------------------------------------------------- word radar
+
+@app.post("/api/radar/session")
+def radar_session():
+    return radar.new_session(store, load_settings())
+
+
+class RadarAnswer(BaseModel):
+    session: str
+    freq: str
+    word: str
+    right: bool
+
+
+@app.post("/api/radar/answer")
+def radar_answer(a: RadarAnswer):
+    try:
+        radar.record(store, a.session, a.freq, a.word, a.right)
+    except ValueError as e:
+        _bad(e)
+    return {"ok": True}
+
+
+@app.post("/api/radar/finish")
+def radar_finish():
+    settings = load_settings()
+    _clear_saved("radar")
+    return {"awards": _with_achievements(missions.complete_activity(store, settings, "radar"), settings),
+            "tiers": radar.tiers(store.records(radar.RESULTS), settings)}
+
+
 # ---------------------------------------------------------------- aquarium
 
 @app.get("/api/aquarium")
@@ -511,7 +544,8 @@ def progress_report():
         })
     recent = [{**r, "word": words[r["id"]]["word"] if r["id"] in words else r["id"]} for r in reviews[-50:][::-1]]
     return {"words": rows, "recent": recent, "practice_day": meta["practice_day"],
-            "last_practice_date": meta["last_practice_date"], "slicer": slicer.report(store), **_levels_report(words, progress, day)}
+            "last_practice_date": meta["last_practice_date"], "slicer": slicer.report(store),
+            "radar": radar.report(store, load_settings()), **_levels_report(words, progress, day)}
 
 
 def _levels_report(words: dict, progress: dict, day: int) -> dict:

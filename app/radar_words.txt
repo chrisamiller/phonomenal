@@ -1,0 +1,123 @@
+# Word pairs for the Word Radar game. Hand-written.
+#
+# [A n]  Frequency A, tier n: one real spelling and one that SOUNDS the same.
+# [B n]  Frequency B, tier n: two made-up words, only one of which English could spell.
+#
+#   tag | right wrong, right wrong, ...
+#   tag | right wrong | A sentence with ___ in it.      (two real homophones)
+#
+# The brackets in the wrong word mark the part that gives it away; the matching
+# part of the right word is worked out from the letters around the brackets.
+# In a tag, {good} and {bad} become those two parts and {word} the right word.
+
+[A 1]
+Long a is “ai” in this word | rain r[ane], train tr[ane], chain ch[ane], snail sn[ale], paint p[ay]nt
+Long a is “a” with a silent “e” here | snake sn[aik], shape sh[aip], brave br[aiv], grape gr[aip]
+At the end of a word, use “ay” | play pl[ai], today tod[ai]
+Long o is “oa” in this word | goat g[ote], coast c[oste], toast t[oste], throat thr[ote]
+Long o is “o” with a silent “e” here | home h[oam], stone st[oan], smoke sm[oak], bone b[oan]
+Long e is “ee” in this word | green gr[ean], sleep sl[eap], street str[eat], teeth t[ea]th
+Long e is “ea” in this word | dream dr[eem], clean cl[een], speak sp[eek], peach p[eech]
+Long i is “igh” in this word | bright br[ite], flight fl[ite], fight f[ite]
+The “oo” sound is “oo” here | moon m[une], food f[ude], spoon sp[une]
+This word uses “ir” | girl g[ur]l, first f[ur]st, shirt sh[ur]t
+This word uses “ur” | turn t[ir]n, nurse n[ir]se, hurt h[ir]t
+The “kw” sound is always “qu” | queen [kw]een, quick [kw]ick
+
+[A 2]
+After a short vowel, “j” at the end is “dge” | judge ju[dj], badge ba[j], bridge bri[dj], edge e[dj], fudge fu[j]
+“j” at the end is spelled “ge” | page pa[j]e, huge hu[j]e, stage sta[j]e, large lar[j], orange oran[j]
+After a short vowel, use “tch” | catch ca[ch], kitchen ki[ch]en, stretch stre[ch], scratch scra[ch], sketch ske[ch]
+After a vowel team or “n”, use “ch” | coach coa[tch], teach tea[tch], lunch lun[tch], branch bran[tch]
+After a short vowel, use “ck” | clock clo[k], rocket ro[k]et, truck tru[k], pocket po[k]et, chicken chi[k]en
+“ck” only comes right after a short vowel | desk des[ck], think thin[ck], milk mil[ck]
+English words don’t end in “v” | have ha[v], give gi[v], twelve twel[v], above abo[v], sleeve slee[v]
+Short words often double the last letter | cliff cli[f], staff sta[f], class cla[s], dress dre[s], small sma[l]
+
+[A 3]
+“i” before “e” in this word | believe bel[ei]ve, field f[ei]ld, friend fr[ei]nd, chief ch[ei]f, thief th[ei]f
+After “c”, use “ei” | receive rec[ie]ve, ceiling c[ie]ling, deceive dec[ie]ve, receipt rec[ie]pt
+This word breaks the “ie” habit: it uses “ei” | weird w[ie]rd, seize s[ie]ze
+In the middle of a word, use “oi” | point p[oy]nt, noise n[oy]se, voice v[oy]ce
+At the end of a word, use “oy” | enjoy enj[oi], destroy destr[oi]
+This word uses “ou” | cloud cl[ow]d, mouth m[ow]th, ground gr[ow]nd
+This word uses “ow” | brown br[ou]n, crowd cr[ou]d, allow all[ou]
+There’s a silent letter in “{good}” | knife [n]ife, knuckle [n]uckle, wrong [r]ong, thumb thu[m], island i[l]and, answer an[s]er, ghost [g]ost, whistle whi[ss]le
+The “f” sound is “{good}” here | enough enou[f], laugh lau[f], dolphin dol[f]in, elephant ele[f]ant, phone [f]one
+The “{good}” is hiding here | daughter d[aw]ter, thought th[aw]t, brought br[aw]t
+The end is “edge”, like the edge of a table | knowledge knowl[i]dge
+“threw” is what you did with a ball | threw thr[ough] | She ___ the ball to me.
+“through” means in one side and out the other | through thr[ew] | We walked ___ the tunnel.
+“their” means it belongs to them | their the[re] | They parked ___ bikes outside.
+“brake” is the one that stops a bike | brake br[eak] | Squeeze the ___ to slow down.
+“piece” is a part of something, like a piece of pie | piece p[ea]ce | Can I have a ___ of pizza?
+“whole” means all of it | whole [h]ole | He ate the ___ sandwich.
+“knew” is the past of “know” | knew [n]ew | I ___ the answer right away.
+
+[A 4]
+Look for “finite” inside: de-finite-ly | definitely defin[a]tely
+There’s “a rat” in separate | separate sep[e]rate
+One “c”, two “s”s | necessary ne[cc]essary
+Two “c”s, one “s” | occasion o[c]asion
+This word needs a double letter: “{good}” | beginning begi[n]ing, immediately i[m]ediately, opposite o[p]osite, different di[f]erent, recommend reco[m]end, occurred occu[r]ed, address a[d]ress
+Two “c”s and two “m”s | accommodate acco[m]odate
+One “m”, two “r”s | tomorrow to[mm]orrow
+Just “dis” + the word: no extra “s” | disappear di[ss]appear, disappoint di[ss]appoint
+One “f”, two “s”s | professor pro[ff]essor
+Think of “govern” + “ment” | government gover[m]ent
+This schwa sound is spelled “{good}” | favorite fav[e]rite, existence exist[a]nce, independent independ[a]nt, similar simil[e]r, grammar gramm[e]r, responsible respons[a]ble
+The “sh” sound is spelled “{good}” here | nation na[sh]on, musician musi[sh]an, mission mi[sh]on, attention atten[sh]on, special spe[sh]al, official offi[sh]al
+The middle “o” is easy to miss: choc-o-late | chocolate choc[l]ate
+“ous” is the ending for describing words | famous fam[us], dangerous danger[us], delicious delici[us]
+The first “r” is easy to miss: sur-prise | surprise s[u]prise
+“a-loud” means out loud; “allowed” means you may | allowed al[oud] | Phones are not ___ in class.
+“guessed” comes from “guess” | guessed gues[t] | She ___ the right number.
+“past” is the time before now, or beyond | past pas[sed] | We drove ___ the school.
+“principal” is the head of the school | principal princip[le] | The ___ spoke to the whole school.
+“course” is the one in “of course” | course co[a]rse | Of ___ you can come!
+“weather” is rain and sun | weather w[he]ther | The ___ is sunny today.
+
+[B 1]
+English words don’t start with “{bad}” | flamp [lf]amp, brop [bw]op, drom [rd]om, smub [ms]ub, plig [lp]ig, trub [rt]ub, clat [lc]at, grib [rg]ib, snom [ns]om, strup [srt]up, skem [ks]em, flark [fgl]ark, glap [dl]ap, clim [tl]im
+English words don’t start with “{bad}” | mip [mm]ip, tep [tt]ep, fim [ff]im, pob [pp]ob
+Silent “e” goes at the very end | dake da[ek], mibe mi[eb], zope zo[ep], bime bi[em], jate ja[et], tave ta[ev]
+English words don’t end with “{bad}” | gomp go[pm], telp te[pl], jant ja[tn], nolt no[tl], lorm lo[mr], barp ba[pr]
+A word needs a vowel in the middle | flon f[l]n, grast g[r]st, plim p[l]m
+
+[B 2]
+English words don’t end in “j” | tridge tri[j], glidge gli[dj], snadge sna[j], tringe trin[j], zorge zor[j]
+English words don’t end in “v” | spove spo[v], glave gla[v], trelve trel[v], plive pli[v], norve nor[v]
+“ck” never starts a word | clob [ck]lob, kint [ck]int, crub [ck]rub
+“tch” never starts a word | chab [tch]ab, chog [tch]og
+“dg” never starts a word | jorb [dg]orb, jeck [dg]eck
+“ng” never starts a word | nobe [ng]obe, nart [ng]art, nilp [ng]ilp
+“q” needs a “u” after it | quab [q]ab, squeb s[q]eb, quisp [q]isp, quelt [q]elt
+English words don’t end in “q” | drack dra[q], glick gli[q], smeck sme[q]
+“ck” only comes right after a vowel | nask nas[ck], telk tel[ck], brenk bren[ck]
+English words don’t end in “{bad}” | pleck ple[kk], vack va[kk], splick spli[cc]
+
+[B 3]
+English almost never uses “uu” | froon fr[uu]n, ploob pl[uu]b, throoch thr[uu]ch
+The “w” comes after the vowel | chown ch[wo]n, sprawk spr[wa]k, splow spl[wo], glawd gl[wa]d
+The “y” comes after the vowel | thray thr[ya], groy gr[yo], glay gl[ya], spoy sp[yo]
+The “igh” team always goes i-g-h | snight sn[ihg]t, clight cl[ihg]t, jight j[ghi]t
+Never three of the same letter in a row | freem fr[eee]m, spreel spr[eee]l, droob dr[ooo]b
+“{bad}” has one vowel too many | gloin gl[oii]n, fraint fr[aii]nt, spoat sp[oaa]t, treaf tr[eaa]f
+“{bad}” isn’t an English vowel team | smouth sm[uo]th, vound v[uo]nd, cleab cl[ae]b, ploam pl[ao]m, glaib gl[ia]b, droint dr[io]nt, zoud z[uo]d
+Every word needs a vowel sound | freeb fr[b], smaig sm[g], proip pr[p]
+
+[B 4]
+The “shun” ending is spelled “tion” | blotion blo[shun], grention gren[shun], plinction plinc[shun], spomition spomi[shun]
+The “chur” ending is spelled “ture” | brinture brin[chur], flecture flec[chur]
+The “shus” ending is spelled “cious” | dracious dra[shus], plecious ple[shus]
+The ending is “le”, with a silent “e” | plozzle plozz[l], frimble frimb[l], dortle dort[l]
+Never three of the same letter in a row | plinning pli[nnn]ing, snabbing sna[bbb]ing, glapped gla[ppp]ed
+“x” never doubles | traxed tra[xx]ed, blixing bli[xx]ing
+English doesn’t double “{bad}” | plajor pla[jj]or, spoying spo[yy]ing, glawing gla[ww]ing
+Inside a word, double “k” is spelled “ck” | flicket fli[kk]et, trocket tro[kk]et
+The ending is “{good}” | glimful glim[flu], frimness frim[nses], plendable plend[abel], blandment bland[mnet], grentish grent[ihs]
+English words don’t end in “v” | trasive trasi[v], plontive plonti[v]
+“ph” always goes p-h | glaphic gla[hp]ic, triphone tri[hp]one
+“q” needs a “u” after it | enquist en[q]ist, brequent bre[q]ent, inquate in[q]ate
+English words don’t end in “j” | trallage tralla[j], vottage votta[j], presplidge prespli[dj]
+English words don’t end in “{bad}” | refropt refro[tp], dismelk disme[kl], disprock dispro[q]

@@ -214,6 +214,24 @@
     </div>
   </section>
 
+  <!-- ============ WORD RADAR ============ -->
+  <section id="radar" class="screen" hidden>
+    <div class="rd-top">
+      <button class="back" data-home>← Mission</button>
+      <button id="radar-font" class="back" aria-pressed="false" aria-label="Use the OpenDyslexic font">Aa</button>
+    </div>
+    <div class="progress"><div id="radar-bar"></div></div>
+    <div class="rd-top"><span id="radar-tier" class="muted"></span><strong id="radar-streak"></strong></div>
+    <p class="headline" id="radar-prompt" tabindex="-1"></p>
+    <p id="radar-sentence" class="rd-sentence" hidden></p>
+    <div id="radar-stage" class="rd-stage">
+      <button id="radar-left" class="rd-blip"></button>
+      <button id="radar-right" class="rd-blip"></button>
+    </div>
+    <p id="radar-note" class="feedback" aria-live="polite"></p>
+    <button id="radar-next" class="big primary">Next</button>
+  </section>
+
   <!-- ============ AQUARIUM ============ -->
   <section id="aquarium" class="screen wide" hidden>
     <button class="back" data-home>← Mission</button>

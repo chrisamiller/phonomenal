@@ -22,9 +22,15 @@ const SOUNDS = {
   dot: () => tone(620, 680, 120, { gain: 0.1 }),
   slice: () => tone(1800, 300, 130, { type: "sawtooth", gain: 0.05 }),
   snap: () => { tone(400, 200, 60); tone(700, 700, 90, { delay: 70 }); },
+  ping: (streak) => {              // a little higher for each one in a row
+    const f = 660 * 2 ** (Math.min(streak, 12) / 12);
+    tone(f, f, 420, { gain: 0.1 });
+    tone(f, f, 300, { gain: 0.03, delay: 160 });
+  },
+  blip: () => tone(300, 240, 160, { gain: 0.07 }),
   done: () => [523, 659, 784].forEach((f, i) => tone(f, f, 180, { delay: i * 110, gain: 0.1 })),
 };
 
-export function sfx(name) {
-  try { SOUNDS[name](); } catch { /* no Web Audio: play on silently */ }
+export function sfx(name, arg) {
+  try { SOUNDS[name](arg); } catch { /* no Web Audio: play on silently */ }
 }

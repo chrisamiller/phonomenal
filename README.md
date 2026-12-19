@@ -3,7 +3,8 @@
 A spelling and phonics practice app.
 
 Each day is a **mission**: spelling plus one or two extra activities she picks (writing,
-sound splitting, sound match, changing words one sound at a time, slicing up long words). Finished activities earn credits for decorating an
+sound splitting, sound match, changing words one sound at a time, slicing up long words,
+spotting the spelling that looks right). Finished activities earn credits for decorating an
 aquarium, with achievements along the way and a weekly goal of 5 practice days. After the
 mission is done, games can be replayed for smaller bonus credits (capped per day).
 Design notes: `docs/gamification.md`.
@@ -103,6 +104,12 @@ often an easier one turns up. Most words share their spelling clip. `python -m a
 lists the ones with no clip, and adding `--make` creates them with Google TTS in
 `data/media/slicer/`. They don't join the spelling list. Upload them with the rest of `data/media`.
 
+Word Radar uses `app/radar_words.txt` (the format is explained at the top of the file); restart the
+app after editing it. `[radar]` in `settings.toml` sets the session length and when the level changes.
+Clips work as they do for Word Slicer: `python -m app.cli radar-audio` lists the missing ones, and
+`--make` creates them in `data/media/radar/`. Until then the browser's voice says those words.
+Only real words have sound: the made-up ones are never said aloud.
+
 CSV columns: `word,sentence,tags` (sentence and tags are optional; separate multiple tags with
 `;`). Adding words or sentences never generates audio; missing clips join the audio queue
 (`audio-queue`), and the browser's voice fills in until they exist. To change sentences:
@@ -157,6 +164,7 @@ app/aquarium.py   decorating projects (aquarium), shop, gallery
 app/match.py      sound match: clip mapping, rounds, scoring
 app/chains.py     word chains: say it out loud, change the word
 app/slicer.py     Word Slicer: word list, sessions, report
+app/radar.py      Word Radar: pairs, levels, sessions, report
 app/scheduler.py  FSRS wrapper, session mixing, mastery
 app/grading.py    answer checking + letter highlighting
 app/store.py      storage: LocalStore (data/db.json) or FirestoreStore; backups (dump/restore)
@@ -180,3 +188,5 @@ MIT (see `LICENSE`). The CMU Pronouncing Dictionary in `data/phonics/` keeps its
 (`data/phonics/LICENSE`). `app/slicer_words.txt` was drafted with
 [MorphoLex-en](https://github.com/hugomailhot/MorphoLex-en) and is licensed CC BY-NC-SA 4.0
 (non-commercial, share-alike); see the credit at the top of the file.
+The OpenDyslexic font in `static/fonts/` is © Abbie Gonzalez, under the SIL Open Font License 1.1
+(`static/fonts/OFL.txt`).

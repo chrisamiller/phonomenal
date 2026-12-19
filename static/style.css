@@ -400,3 +400,44 @@ button.sl-letter:disabled { cursor: default; }
   .sl-stage *, .sl-stage *::before { animation: none !important; }
   #slicer .hint { animation: none !important; box-shadow: 0 0 0 4px var(--hl); }
 }
+
+/* ---- Word Radar: dark while it's open, whatever the rest of the app uses ---- */
+@font-face { font-family: "OpenDyslexic"; src: url("/static/fonts/opendyslexic-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root:has(#radar:not([hidden])) {
+  color-scheme: dark;
+  --bg: #0f1a1f; --card: #16252b; --ink: #f1ece2; --muted: #a3b4ba; --primary: #5fd0b4; --primary-ink: #0c1a1a;
+  --good: #143a2c; --good-ink: #8ff0bd; --gentle: #3a2f1c; --hl: #f5b04d; --line: #2c4149;
+}
+.rd-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 1.5em; }
+#radar-streak { color: var(--good-ink); white-space: nowrap; }
+#radar-font[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+#radar .headline { margin: 0; outline: none; }
+.rd-sentence { margin: 0; font-size: 1.25rem; line-height: 1.5; }
+.rd-stage { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 16px;
+  min-height: 240px; padding: 16px; border: 2px solid var(--line); border-radius: 18px;
+  background: repeating-radial-gradient(circle at center, transparent 0 58px, var(--line) 59px 60px), var(--card); }
+.rd-stage[hidden] { display: none; }
+.rd-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px; opacity: 0;
+  background: conic-gradient(transparent 80%, color-mix(in srgb, var(--primary) 45%, transparent)); border-radius: 50%; pointer-events: none; }
+.rd-stage.sweep::before { animation: rd-sweep .7s linear; }        /* once around, then still */
+.rd-blip { container-type: inline-size; position: relative; min-width: 0; height: 112px; padding: 0 10px; display: grid; place-items: center;
+  border: 3px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--ink); }
+.rd-blip > span { font-size: min(2.6rem, calc(100cqw / (var(--n) * var(--wide, .68)))); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.rd-blip > i { position: absolute; right: 10px; bottom: 6px; font-size: 1rem; font-style: normal; }
+.rd-blip mark { background: none; color: var(--good-ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.rd-blip.won { border-color: var(--good-ink); background: var(--good); }
+.rd-blip.off { border-color: var(--hl); border-style: dashed; }
+.rd-blip.off mark { color: var(--hl); }
+.rd-blip.gone { opacity: .35; }
+.dyslexic .rd-blip > span, .dyslexic .rd-sentence { font-family: "OpenDyslexic", sans-serif; }
+.dyslexic .rd-blip { --wide: 1.02; }
+#radar-note { min-height: 5.2em; margin: 0; }
+#radar-note:empty { visibility: hidden; }
+#radar-next.rd-off { visibility: hidden; }
+@keyframes rd-sweep { 0% { opacity: 1; transform: rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
+@media (max-width: 520px) {
+  .rd-stage { gap: 12px; padding: 12px; }
+  .rd-stage.long { grid-template-columns: 1fr; }       /* long words need the full width */
+  .rd-stage.long .rd-blip { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-stage.sweep::before { animation: none; } }

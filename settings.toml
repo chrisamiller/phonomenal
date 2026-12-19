@@ -112,7 +112,7 @@ replace_sources = ["macos-say"]
 
 [mission]
 weekly_goal = 5                 # mission days per week (Monday to Sunday)
-extras = ["writing", "split", "match", "change", "slicer"]   # activities she can add to spelling
+extras = ["writing", "split", "match", "change", "slicer", "radar"]   # activities she can add to spelling
 min_extras = 1
 max_extras = 2
 
@@ -145,6 +145,14 @@ chains_per_session = 3  # 5 changes in each
 words_per_session = 3
 easier_word_chance = 0.35  # how often the first word is an easier one (level 1 or 2); the rest are hard
 traps_per_session = 1   # words like "reach" that only look as if they have a prefix or suffix
+
+[radar]                 # "Word Radar"; pairs are in app/radar_words.txt
+pairs_per_frequency = 12   # rounds in each half: real vs. sound-alike, then English vs. impossible
+review_per_frequency = 3   # at most this many are pairs missed last time
+start_tier = 1             # 1 to 4; each half then finds its own tier from the answers
+window = 10                # answers looked at before changing tier
+up_at = 0.8                # this share right moves up a tier
+down_at = 0.5              # this share or less moves down
 
 [auth]
 # The sign-in page. The password isn't kept here: set SPELLING_PASSWORD in the environment
