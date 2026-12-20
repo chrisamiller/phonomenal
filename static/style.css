@@ -86,6 +86,7 @@ form { display: flex; flex-direction: column; gap: 14px; }
 .topbar-right { display: flex; gap: 8px; }
 .pill { font-weight: 700; border-radius: 99px; padding: 8px 16px; background: var(--card); border: 2px solid var(--line); }
 .icon-btn { font-size: 1.4rem; padding: 6px 12px; border-radius: 12px; }
+#new-items { align-self: center; color: var(--hl); font-size: .9rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .back { align-self: flex-start; padding: 6px 12px; font-size: 1rem; }
 .badge { align-self: flex-start; margin: 0; padding: 4px 12px; border-radius: 99px; background: var(--gentle); font-weight: 700; }
 .celebrate { font-size: 1.2rem; font-weight: 700; color: var(--good-ink); background: var(--good); border-radius: 14px; padding: 14px; margin: 0; }

@@ -267,6 +267,19 @@ def test_google_audio_batches_keep_word_and_sentence(client, monkeypatch):
         assert main.store.has_media(w["audio"]) and w["sentence_audio"].endswith(".sentence.chirp.mp3")
 
 
+def test_new_items_notice_clears_when_aquarium_is_opened(client, monkeypatch):
+    c, main = client
+    new = lambda: c.get("/api/home").json()["new_items"]
+    assert new() and new()             # stays until she looks
+    c.get("/api/aquarium")
+    assert not new()
+    items = main.aquarium.catalog()
+    monkeypatch.setattr(main.aquarium, "catalog", lambda: {**items, "narwhal": {**items["guppy"], "id": "narwhal"}})
+    assert new()
+    c.get("/api/aquarium")
+    assert not new()
+
+
 def test_limited_time_items_leave_the_shop_but_stay_hers(client, monkeypatch):
     c, main = client
     day = lambda d: monkeypatch.setattr(main.aquarium, "today", lambda: d)

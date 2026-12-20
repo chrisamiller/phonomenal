@@ -124,6 +124,7 @@ def home():
         **missions.choices(store, settings),
         "min_extras": settings["mission"]["min_extras"],
         "max_extras": settings["mission"]["max_extras"],
+        "new_items": aquarium.has_new_items(store),
         "has_prompts": writing.has_prompts(store),
         "repeat_credits": missions.repeat_credits_available(store, settings),
         "saved": {a: st.get("label") or "in progress" for a in ACTIVITIES if (st := _saved(a))},
@@ -460,6 +461,7 @@ def radar_finish():
 
 @app.get("/api/aquarium")
 def aquarium_view():
+    aquarium.mark_seen(store)
     return aquarium.view(store)
 
 

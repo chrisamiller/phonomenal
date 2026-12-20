@@ -26,6 +26,8 @@ async function loadHome() {
   show("home");
   setBalance(h.balance);
   drawWeek(h.week);
+  $("new-items").hidden = !h.new_items;
+  $("open-aquarium").setAttribute("aria-label", h.new_items ? "Aquarium, new items" : "Aquarium");
   const m = h.mission;
   const chosen = m.chosen;
   $("choose").hidden = Boolean(chosen);

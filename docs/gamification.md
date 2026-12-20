@@ -124,6 +124,8 @@ Both word-chain tools pick the least-played chains first.
 - **Tank:** bigger tank 200, sand colour 30, backgrounds 50 each.
 - Items with an `until` date in `shop.toml` (the Christmas trees and background) are marked "Limited time!"
   and leave the shop after that day. Anything already bought stays hers.
+- "New items" shows next to the aquarium button when `shop.toml` has items she hasn't seen; opening the
+  aquarium clears it.
 - Art: hand-drawn SVG in `static/js/art.js`, all in one style: dark outline, toon shading from a
   shared gradient, a highlight, and big eyes. Tails, fins, tentacles, lids and flags are separate
   parts that CSS animates.

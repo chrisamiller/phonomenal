@@ -9,6 +9,7 @@ from .config import ROOT
 from .scheduler import today, utcnow
 
 PROJECTS = "projects"
+SEEN = "seen"          # which shop items were there when she last looked
 SHOP = ROOT / "shop.toml"
 
 
@@ -23,6 +24,10 @@ def catalog() -> dict[str, dict]:
 
 def on_sale(item: dict) -> bool:
     return "until" not in item or today() <= item["until"]
+
+
+def _for_sale() -> set[str]:
+    return {i for i, it in catalog().items() if on_sale(it)}
 
 
 def _new_project(n: int) -> dict:
@@ -64,6 +69,17 @@ def view(store) -> dict:
             "gallery": archived,
             # An upgrade she owns stays listed after its sale ends, so she can still switch to it.
             "shop": [it for it in items.values() if on_sale(it) or (it["category"] == "tank" and it["owned"])]}
+
+
+def has_new_items(store) -> bool:
+    """Has anything been added to the shop since she last opened the aquarium?"""
+    seen = store.get_doc(SEEN, "shop") or {"items": []}
+    return not _for_sale() <= set(seen["items"])
+
+
+def mark_seen(store) -> None:
+    if has_new_items(store):
+        store.put_docs(SEEN, [{"id": "shop", "items": sorted(_for_sale())}])
 
 
 def buy(store, item_id: str, rng=random) -> dict:
