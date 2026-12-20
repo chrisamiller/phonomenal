@@ -162,6 +162,12 @@ label { display: flex; flex-direction: column; }
 .tank .bottom::after { content: ""; position: absolute; left: -8%; right: -8%; bottom: -6%; height: 16%; z-index: -1;
   background: radial-gradient(closest-side, rgba(0,0,0,.32), transparent); }
 .tank .glow { z-index: 7; }
+/* Christmas lights sit above the night shade. A tree comes up with its lights, so it's darkened here to match the tank. */
+.scene-lights { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.tank .lit { z-index: 7; }
+.tank .lit .lights { position: absolute; inset: 0; }
+.tank .lit .unlit { transition: filter 1.5s; }
+.tank.night .lit .unlit { filter: brightness(.42); }
 .fish-shadow { position: absolute; left: 0; top: 0; height: 6px; border-radius: 50%; z-index: 2; pointer-events: none;
   background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); transform-origin: 50% 50%; }
 .night-overlay { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity 1.5s;
@@ -181,6 +187,7 @@ label { display: flex; flex-direction: column; }
 .scene-svg .surface { animation: surface 5s linear infinite; }
 @keyframes surface { from { transform: translateX(0); } to { transform: translateX(-20px); } }
 .scene-svg .bulb, .item svg .bulb { animation: bulb 4s ease-in-out infinite alternate; }
+.tank.night .scene-svg .bulb, .tank.night .item svg .bulb { animation: none; }
 @keyframes bulb { from { opacity: .65; } to { opacity: 1; } }
 .scene-svg .mote { animation: mote 14s linear infinite; opacity: 0; }
 @keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .5; } 85% { opacity: .4; } 100% { transform: translate(6px, -24px); opacity: 0; } }

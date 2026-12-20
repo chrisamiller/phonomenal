@@ -1,4 +1,4 @@
-import { ART, SAND_TOP, artSvg, sceneSvg } from "./art.js";
+import { ART, SAND_TOP, artSvg, sceneLights, sceneSvg, tankSvg } from "./art.js";
 import { $, api, celebrate, closeSheet, el, notify, onLeave, openSheet, setBalance, show } from "./ui.js";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,7 +43,8 @@ function drawTank(tank, p, live) {
   tank.classList.toggle("night", tank.id === "tank" && night);
   const fx = el("div", { class: "fx" });
   tank.replaceChildren(el("div", { class: "scene", html: sceneSvg(p.tank?.background, p.tank?.sand) }),
-    el("div", { class: "night-overlay" }), fx,
+    el("div", { class: "night-overlay" }),
+    el("div", { class: "scene-lights", html: sceneLights(p.tank?.background) }), fx,
     ...(tank.id === "tank" ? [el("div", { class: "plankton" }, ...Array.from({ length: 14 }, (_, i) =>
       el("span", { style: `left:${(i * 37) % 100}%;top:${10 + ((i * 29) % 70)}%;animation-delay:-${i * 0.9}s` })))] : []));
   if (tank === $("tank")) {
@@ -54,8 +55,8 @@ function drawTank(tank, p, live) {
   for (const it of p.items) {
     const a = ART[it.item];
     if (!a) continue;
-    const node = el("div", { class: `item ${a.move === "swim" ? "swimmer" : "bottom"} kind-${a.kind || it.item}${a.glow ? " glow" : ""}`,
-                             "data-uid": it.uid, html: artSvg(it.item) });
+    const node = el("div", { class: `item ${a.move === "swim" ? "swimmer" : "bottom"} kind-${a.kind || it.item}${a.glow ? " glow" : ""}${a.lights ? " lit" : ""}`,
+                             "data-uid": it.uid, html: tankSvg(it.item) });
     node.style.width = `${a.w}%`;
     node.style.setProperty("--blink", `-${rand(0, 5).toFixed(1)}s`);   // don't all blink at once
     if (a.move === "swim") {

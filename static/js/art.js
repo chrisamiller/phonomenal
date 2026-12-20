@@ -17,20 +17,22 @@ const tube = (d, c, w) => line(d, OUT, w + 3.5) + line(d, c, w);      // outline
 const hi = (cx, cy, rx, ry, rot = -20) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".55" transform="rotate(${rot} ${cx} ${cy})"/>`;
 const g = (cls, ox, oy, inner) => `<g class="${cls}" style="transform-origin:${ox}px ${oy}px">${inner}</g>`;
 const FESTIVE = ["#ff5d5d", "#ffd84d", "#5fe08a", "#6fc3ff", "#ff9bd2"];
-// A snowy Christmas tree in a 120×170 box, with lights at [x, y].
-const fir = (green, lights) => {
+// A snowy Christmas tree in a 120×170 box.
+const fir = (green) => {
   const tier = (w, lo, top) => {
     const h = lo - top, at = (dx, f) => `${r1(60 + dx * w)} ${r1(top + f * h)}`;
     return part(`M${at(-1, 1)}Q60 ${lo + 12} ${at(1, 1)}L60 ${top}Z`, green) +
       fill(`M60 ${top + 2}L${at(0.42, 0.45)}Q${at(0.24, 0.36)} ${at(0.14, 0.52)}Q${at(0, 0.38)} ${at(-0.14, 0.52)}Q${at(-0.24, 0.36)} ${at(-0.42, 0.45)}Z`, "#f4faff");
   };
   return part("M50 138H70V166H50Z", "#7a4a2b") + tier(52, 142, 78) + tier(42, 106, 48) + tier(31, 70, 20) +
-    lights.map(([x, y], i) => {
-      const c = FESTIVE[i % FESTIVE.length];
-      return `<g class="bulb" style="animation-delay:-${(i % 3) * 1.3}s"><circle cx="${x}" cy="${y}" r="9" fill="${c}" opacity=".3"/>` +
-        `<circle cx="${x}" cy="${y}" r="4.6" fill="${c}" stroke="${OUT}" stroke-width="1.6"/></g>`;
-    }).join("") + part(star(60, 16, 14, 6), "#ffd84d", 2.4);
+    part(star(60, 16, 14, 6), "#ffd84d", 2.4);
 };
+// Its lights, at [x, y]. Kept apart from the tree so they can stay bright when the tank goes dark.
+const firLights = (at) => at.map(([x, y], i) => {
+  const c = FESTIVE[i % FESTIVE.length];
+  return `<g class="bulb" style="animation-delay:-${(i % 3) * 1.3}s"><circle cx="${x}" cy="${y}" r="9" fill="${c}" opacity=".3"/>` +
+    `<circle cx="${x}" cy="${y}" r="4.6" fill="${c}" stroke="${OUT}" stroke-width="1.6"/></g>`;
+}).join("");
 const clip = (id, inner) => `<g clip-path="url(#aq-clip-${id})">${inner}</g>`;
 const eye = (x, y, r) => g("eye", x, y,
   `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${OUT}" stroke-width="${r1(Math.max(1.6, r * 0.32))}"/>` +
@@ -217,9 +219,9 @@ export const ART = {
 
   // ---------------- decorations ----------------
   "christmas-tree": { w: 20, move: "bottom", vb: "0 0 120 170",
-    svg: fir("#1f7a4d", [[24, 138], [44, 130], [66, 136], [92, 138], [38, 100], [60, 106], [80, 99], [48, 66], [70, 68]]) },
+    svg: fir("#1f7a4d"), lights: firLights([[24, 138], [44, 130], [66, 136], [92, 138], [38, 100], [60, 106], [80, 99], [48, 66], [70, 68]]) },
   "little-christmas-tree": { w: 11, move: "bottom", vb: "0 0 120 170",
-    svg: fir("#2f9a63", [[32, 136], [62, 134], [88, 138], [42, 100], [76, 102], [60, 68]]) },
+    svg: fir("#2f9a63"), lights: firLights([[32, 136], [62, 134], [88, 138], [42, 100], [76, 102], [60, 68]]) },
   "pebbles": { w: 9, move: "bottom", vb: "0 0 110 46", svg: `
     ${[[22, 32, 17, 11, "#94a3b8"], [50, 34, 13, 9, "#cbd5e1"], [72, 30, 16, 12, "#64748b"], [94, 35, 11, 8, "#e2c9a6"], [38, 38, 8, 5.5, "#b6a28a"]].map(([x, y, rx, ry, c]) =>
       part(ell(x, y, rx, ry), c, 2.6) + hi(x - rx * 0.35, y - ry * 0.45, rx * 0.35, ry * 0.25)).join("")}` },
@@ -347,8 +349,12 @@ function winterScene() {
     [[46, 30, 2.6], [70, 44, 2], [96, 24, 2.8], [106, 52, 1.8], [54, 60, 1.6], [84, 14, 1.8]].map((f) => flake(...f)).join("");
 }
 
-// A string of lights along the top, and snowflakes.
-function christmasScene() {
+const christmasScene = () =>
+  [[62, 34, 2], [80, 50, 2.4], [96, 32, 1.8], [70, 66, 1.6], [116, 40, 1.8], [46, 44, 1.6]].map((f) => flake(...f)).join("");
+
+// A string of lights along the top of the Christmas tank. It's drawn over the night shade, so it stays bright in the dark.
+export function sceneLights(bg) {
+  if (bg !== "bg-christmas") return "";
   const wire = [0, 1, 2, 3].map((i) => `M${i * 40} 7Q${i * 40 + 20} 19 ${i * 40 + 40} 7`).join("");
   const bulbs = Array.from({ length: 20 }, (_, i) => {
     const t = (i % 5 + 0.5) / 5, x = Math.floor(i / 5) * 40 + t * 40, y = 7 + 24 * t * (1 - t);
@@ -356,8 +362,7 @@ function christmasScene() {
     return `<g class="bulb" style="animation-delay:-${(i % 3) * 1.3}s"><circle cx="${x}" cy="${r1(y + 1.8)}" r="3" fill="${c}" opacity=".3"/>` +
       `<ellipse cx="${x}" cy="${r1(y + 1.8)}" rx="1.2" ry="1.7" fill="${c}"/></g>`;
   }).join("");
-  return line(wire, "#173d2c", 0.7) + bulbs +
-    [[62, 34, 2], [80, 50, 2.4], [96, 32, 1.8], [70, 66, 1.6], [116, 40, 1.8], [46, 44, 1.6]].map((f) => flake(...f)).join("");
+  return `<svg class="scene-svg" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${line(wire, "#173d2c", 0.7)}${bulbs}</svg>`;
 }
 
 // The tank backdrop: water, light rays, surface ripples, distant rocks, drifting specks and the seabed.
@@ -401,7 +406,15 @@ export function sceneSvg(bg, sand) {
   </svg>`;
 }
 
+const svgBox = (a, cls, inner) => `<svg class="${cls}" viewBox="${a.vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
 export function artSvg(id, cls = "") {
   const a = ART[id];
-  return a ? `<svg class="${cls}" viewBox="${a.vb}" xmlns="http://www.w3.org/2000/svg">${a.svg}</svg>` : "";
+  return a ? svgBox(a, cls, a.svg + (a.lights || "")) : "";
+}
+
+// The same art for the tank, with any lights in a second layer so that night can darken only what's under them.
+export function tankSvg(id) {
+  const a = ART[id];
+  return a.lights ? svgBox(a, "unlit", a.svg) + svgBox(a, "lights", a.lights) : artSvg(id);
 }
