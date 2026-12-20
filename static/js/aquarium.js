@@ -39,7 +39,8 @@ function render(arrival = null) {
 
 // Draws a project into `tank`. Live tanks animate; gallery tanks and shop previews are still.
 function drawTank(tank, p, live) {
-  tank.className = "tank" + (live && moving ? " moving" : "") + (tank.id === "tank" && night ? " night" : "");
+  tank.classList.toggle("moving", live && moving);
+  tank.classList.toggle("night", tank.id === "tank" && night);
   const fx = el("div", { class: "fx" });
   tank.replaceChildren(el("div", { class: "scene", html: sceneSvg(p.tank?.background, p.tank?.sand) }),
     el("div", { class: "night-overlay" }), fx,
@@ -515,6 +516,7 @@ function openShop() {
         return el("div", { class: "shop-card" },
           el("div", { class: "shop-art" }, art),
           el("strong", {}, i.name),
+          i.limited ? el("span", { class: "shop-limited" }, "Limited time!") : null,
           !isTank && i.owned ? el("span", { class: "muted" }, `You have ${i.owned}`) : null,
           action);
       }), full ? el("p", { class: "note" }, "Your tank is full. A bigger tank makes more room!") : null);

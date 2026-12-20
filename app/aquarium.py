@@ -6,7 +6,7 @@ import uuid
 
 from . import economy
 from .config import ROOT
-from .scheduler import utcnow
+from .scheduler import today, utcnow
 
 PROJECTS = "projects"
 SHOP = ROOT / "shop.toml"
@@ -19,6 +19,10 @@ def shop() -> dict:
 
 def catalog() -> dict[str, dict]:
     return {i["id"]: i for i in shop()["item"]}
+
+
+def on_sale(item: dict) -> bool:
+    return "until" not in item or today() <= item["until"]
 
 
 def _new_project(n: int) -> dict:
@@ -51,18 +55,23 @@ def view(store) -> dict:
     items = catalog()
     upgrades = owned_upgrades(store)
     for it in items.values():
+        it["limited"] = "until" in it and on_sale(it)
         it["owned"] = it["id"] in upgrades if it["category"] == "tank" else \
             sum(1 for x in p["items"] if x["item"] == it["id"])
     archived = sorted((x for x in store.docs(PROJECTS).values() if x["status"] == "archived"),
                       key=lambda x: x["archived_at"])
     return {"project": p, "capacity": capacity(store), "balance": economy.balance(store),
-            "shop": list(items.values()), "gallery": archived}
+            "gallery": archived,
+            # An upgrade she owns stays listed after its sale ends, so she can still switch to it.
+            "shop": [it for it in items.values() if on_sale(it) or (it["category"] == "tank" and it["owned"])]}
 
 
 def buy(store, item_id: str, rng=random) -> dict:
     item = catalog().get(item_id)
     if not item:
         raise ValueError("unknown item")
+    if not on_sale(item):
+        raise ValueError("no longer for sale")
     p = active(store)
     if item["category"] == "tank":
         if item_id in owned_upgrades(store):

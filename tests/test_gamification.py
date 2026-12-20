@@ -267,6 +267,27 @@ def test_google_audio_batches_keep_word_and_sentence(client, monkeypatch):
         assert main.store.has_media(w["audio"]) and w["sentence_audio"].endswith(".sentence.chirp.mp3")
 
 
+def test_limited_time_items_leave_the_shop_but_stay_hers(client, monkeypatch):
+    c, main = client
+    day = lambda d: monkeypatch.setattr(main.aquarium, "today", lambda: d)
+    listed = lambda: {i["id"]: i for i in c.get("/api/aquarium").json()["shop"]}
+    main.economy.award(main.store, "test", 1000)
+    last = main.aquarium.catalog()["christmas-tree"]["until"]
+    day(last)
+    assert listed()["christmas-tree"]["limited"] and not listed()["castle"]["limited"]
+    for item in ("christmas-tree", "bg-christmas"):
+        assert c.post("/api/aquarium/buy", json={"item": item}).status_code == 200
+    day(last + timedelta(days=1))
+    shop = listed()
+    assert "christmas-tree" not in shop and "little-christmas-tree" not in shop
+    assert shop["bg-christmas"]["owned"] and not shop["bg-christmas"]["limited"]
+    assert c.post("/api/aquarium/buy", json={"item": "christmas-tree"}).status_code == 400
+    view = c.get("/api/aquarium").json()["project"]
+    assert [i["item"] for i in view["items"]] == ["christmas-tree"]
+    for bg in (None, "bg-christmas"):
+        assert c.post("/api/aquarium/use", json={"slot": "background", "item": bg}).status_code == 200
+
+
 def test_tank_upgrades_carry_over_and_stock_look_returns(client):
     c, main = client
     main.economy.award(main.store, "test", 500)

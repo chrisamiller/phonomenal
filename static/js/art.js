@@ -16,6 +16,21 @@ const line = (d, c, w, extra = "") => `<path d="${d}" fill="none" stroke="${c}" 
 const tube = (d, c, w) => line(d, OUT, w + 3.5) + line(d, c, w);      // outlined thick stroke
 const hi = (cx, cy, rx, ry, rot = -20) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".55" transform="rotate(${rot} ${cx} ${cy})"/>`;
 const g = (cls, ox, oy, inner) => `<g class="${cls}" style="transform-origin:${ox}px ${oy}px">${inner}</g>`;
+const FESTIVE = ["#ff5d5d", "#ffd84d", "#5fe08a", "#6fc3ff", "#ff9bd2"];
+// A snowy Christmas tree in a 120×170 box, with lights at [x, y].
+const fir = (green, lights) => {
+  const tier = (w, lo, top) => {
+    const h = lo - top, at = (dx, f) => `${r1(60 + dx * w)} ${r1(top + f * h)}`;
+    return part(`M${at(-1, 1)}Q60 ${lo + 12} ${at(1, 1)}L60 ${top}Z`, green) +
+      fill(`M60 ${top + 2}L${at(0.42, 0.45)}Q${at(0.24, 0.36)} ${at(0.14, 0.52)}Q${at(0, 0.38)} ${at(-0.14, 0.52)}Q${at(-0.24, 0.36)} ${at(-0.42, 0.45)}Z`, "#f4faff");
+  };
+  return part("M50 138H70V166H50Z", "#7a4a2b") + tier(52, 142, 78) + tier(42, 106, 48) + tier(31, 70, 20) +
+    lights.map(([x, y], i) => {
+      const c = FESTIVE[i % FESTIVE.length];
+      return `<g class="bulb" style="animation-delay:-${(i % 3) * 1.3}s"><circle cx="${x}" cy="${y}" r="9" fill="${c}" opacity=".3"/>` +
+        `<circle cx="${x}" cy="${y}" r="4.6" fill="${c}" stroke="${OUT}" stroke-width="1.6"/></g>`;
+    }).join("") + part(star(60, 16, 14, 6), "#ffd84d", 2.4);
+};
 const clip = (id, inner) => `<g clip-path="url(#aq-clip-${id})">${inner}</g>`;
 const eye = (x, y, r) => g("eye", x, y,
   `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${OUT}" stroke-width="${r1(Math.max(1.6, r * 0.32))}"/>` +
@@ -201,6 +216,10 @@ export const ART = {
         }).join(""))).join("")}` },
 
   // ---------------- decorations ----------------
+  "christmas-tree": { w: 20, move: "bottom", vb: "0 0 120 170",
+    svg: fir("#1f7a4d", [[24, 138], [44, 130], [66, 136], [92, 138], [38, 100], [60, 106], [80, 99], [48, 66], [70, 68]]) },
+  "little-christmas-tree": { w: 11, move: "bottom", vb: "0 0 120 170",
+    svg: fir("#2f9a63", [[32, 136], [62, 134], [88, 138], [42, 100], [76, 102], [60, 68]]) },
   "pebbles": { w: 9, move: "bottom", vb: "0 0 110 46", svg: `
     ${[[22, 32, 17, 11, "#94a3b8"], [50, 34, 13, 9, "#cbd5e1"], [72, 30, 16, 12, "#64748b"], [94, 35, 11, 8, "#e2c9a6"], [38, 38, 8, 5.5, "#b6a28a"]].map(([x, y, rx, ry, c]) =>
       part(ell(x, y, rx, ry), c, 2.6) + hi(x - rx * 0.35, y - ry * 0.45, rx * 0.35, ry * 0.25)).join("")}` },
@@ -279,11 +298,14 @@ const WATER = {
   "bg-reef": ["#a0f4ff", "#14a6c6", "#0e5f78", "#0d6a83"],
   "bg-deep": ["#3a64c4", "#13286a", "#060c26", "#0a1640"],
   "bg-lagoon": ["#d2fdff", "#4fe0d2", "#128c84", "#0f7f78"],
+  "bg-winter": ["#f1fbff", "#9fd8f2", "#4a8fc4", "#d8f1fc"],
+  "bg-christmas": ["#5b86c9", "#274b8f", "#14275a", "#dfeaf8"],
 };
 const SAND = {
   default: ["#f7e0b0", "#e5c48e", "#c9a46b"],
   "sand-pink": ["#fbd3df", "#f0aec3", "#d98aa5"],
   "sand-black": ["#5c5c6c", "#424250", "#2a2a34"],
+  "sand-snow": ["#ffffff", "#dcebf7", "#a9c4dc"],
 };
 export const SAND_TOP = 0.86;   // where the seabed starts, as a share of tank height
 
@@ -303,6 +325,41 @@ export const SAND_TOP = 0.86;   // where the seabed starts, as a share of tank h
   document.body.insertAdjacentHTML("afterbegin", svg);
 })();
 
+const flake = (x, y, r) => {
+  const arms = [0, 60, 120].map((a) => {
+    const dx = r1(r * Math.cos(a * Math.PI / 180)), dy = r1(r * Math.sin(a * Math.PI / 180));
+    return `M${r1(x - dx)} ${r1(y - dy)}L${r1(x + dx)} ${r1(y + dy)}`;
+  }).join("");
+  return line(arms, "#fff", 0.5, `opacity=".7"`);
+};
+
+// Icebergs, icicles under the surface ice, and snowflakes.
+function winterScene() {
+  const berg = (x, y, w, h) => {
+    const at = (px, py) => `${r1(x + px * w)} ${r1(y - py * h)}`;
+    return fill(`M${at(0, 0)}L${at(0.12, 0.5)}L${at(0.3, 0.62)}L${at(0.48, 1)}L${at(0.72, 0.8)}L${at(0.86, 0.35)}L${at(1, 0)}Z`, "#e6f7ff", `opacity=".9"`) +
+      fill(`M${at(0.48, 1)}L${at(0.72, 0.8)}L${at(0.86, 0.35)}L${at(1, 0)}L${at(0.58, 0)}L${at(0.64, 0.45)}Z`, "#8cc9e8", `opacity=".75"`) +
+      line(`M${at(0.3, 0.62)}L${at(0.38, 0.3)}L${at(0.32, 0)}`, "#a9dcf2", 0.6);
+  };
+  const icicles = [[4, 13], [11, 8], [18, 17], [26, 10], [35, 7], [58, 6], [77, 8], [98, 6], [121, 8], [130, 15], [138, 9], [146, 18], [154, 11]].map(([x, len]) =>
+    fill(`M${x - 3} 0L${x + 3} 0L${x} ${len}Z`, "#f4fcff", `opacity=".9"`) + fill(`M${x + 0.6} 0L${x + 3} 0L${x} ${len}Z`, "#a5d8ef", `opacity=".8"`)).join("");
+  return berg(-8, 88, 46, 44) + berg(112, 88, 54, 52) + berg(60, 88, 30, 20) + icicles +
+    [[46, 30, 2.6], [70, 44, 2], [96, 24, 2.8], [106, 52, 1.8], [54, 60, 1.6], [84, 14, 1.8]].map((f) => flake(...f)).join("");
+}
+
+// A string of lights along the top, and snowflakes.
+function christmasScene() {
+  const wire = [0, 1, 2, 3].map((i) => `M${i * 40} 7Q${i * 40 + 20} 19 ${i * 40 + 40} 7`).join("");
+  const bulbs = Array.from({ length: 20 }, (_, i) => {
+    const t = (i % 5 + 0.5) / 5, x = Math.floor(i / 5) * 40 + t * 40, y = 7 + 24 * t * (1 - t);
+    const c = FESTIVE[i % FESTIVE.length];
+    return `<g class="bulb" style="animation-delay:-${(i % 3) * 1.3}s"><circle cx="${x}" cy="${r1(y + 1.8)}" r="3" fill="${c}" opacity=".3"/>` +
+      `<ellipse cx="${x}" cy="${r1(y + 1.8)}" rx="1.2" ry="1.7" fill="${c}"/></g>`;
+  }).join("");
+  return line(wire, "#173d2c", 0.7) + bulbs +
+    [[62, 34, 2], [80, 50, 2.4], [96, 32, 1.8], [70, 66, 1.6], [116, 40, 1.8], [46, 44, 1.6]].map((f) => flake(...f)).join("");
+}
+
 // The tank backdrop: water, light rays, surface ripples, distant rocks, drifting specks and the seabed.
 // Drawn in a 160×100 box, the same shape as the tank, so nothing is stretched.
 export function sceneSvg(bg, sand) {
@@ -314,6 +371,8 @@ export function sceneSvg(bg, sand) {
       `<path d="M${x} 84Q${x - 8} 70 ${x - 6} 62M${x} 84Q${x + 2} 66 ${x + 1} 58M${x} 84Q${x + 9} 72 ${x + 8} 64" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".45"/>`).join(""),
     "bg-deep": `<path d="M0 86L6 50L12 60L18 34L26 86ZM120 86L128 56L134 64L142 40L152 86Z" fill="#020617" opacity=".55"/>`,
     "bg-lagoon": `<path d="M0 30Q40 26 80 30T160 30" stroke="#fff" stroke-width=".6" fill="none" opacity=".3"/>`,
+    "bg-winter": winterScene(),
+    "bg-christmas": christmasScene(),
     default: [[12, 1], [34, 3], [126, 2], [150, 4]].map(([x, p]) =>
       `<path d="${ribbon(x, 86, 24 + p * 3, 2.4, 1, 3, p)}" fill="${back}" opacity=".3"/>`).join(""),
   }[w];

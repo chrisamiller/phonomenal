@@ -122,6 +122,8 @@ Both word-chain tools pick the least-played chains first.
 - **Coral and plants:** seaweed 15, brain coral 30, fan coral 35, staghorn 40, anemone 45, kelp forest 60.
 - **Decorations:** pebbles 10, starfish 25, bubbler 40, treasure chest 50, diver 60, glowing crystals 80, castle 120, sunken ship 150.
 - **Tank:** bigger tank 200, sand colour 30, backgrounds 50 each.
+- Items with an `until` date in `shop.toml` (the Christmas trees and background) are marked "Limited time!"
+  and leave the shop after that day. Anything already bought stays hers.
 - Art: hand-drawn SVG in `static/js/art.js`, all in one style: dark outline, toon shading from a
   shared gradient, a highlight, and big eyes. Tails, fins, tentacles, lids and flags are separate
   parts that CSS animates.

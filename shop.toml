@@ -1,6 +1,8 @@
 # Aquarium shop. Prices are in credits; change freely (the economy report on the
 # progress page shows how fast credits are earned). `category` decides where an item
 # lives: fish swim, coral/decor sit on the sand, tank items change the tank itself.
+# `until` (optional) is the last day an item is sold; until then it's marked "Limited time!".
+# She keeps anything she bought.
 
 [tank]
 capacity = 15         # items allowed in the tank
@@ -118,6 +120,20 @@ price = 120
 
 # --- Decorations ---
 [[item]]
+id = "christmas-tree"
+name = "Christmas Tree"
+category = "decor"
+price = 120
+until = 2026-12-31
+
+[[item]]
+id = "little-christmas-tree"
+name = "Little Christmas Tree"
+category = "decor"
+price = 60
+until = 2026-12-31
+
+[[item]]
 id = "pebbles"
 name = "Pebbles"
 category = "decor"
@@ -185,6 +201,12 @@ category = "tank"
 price = 60
 
 [[item]]
+id = "sand-snow"
+name = "Snowy Sand"
+category = "tank"
+price = 60
+
+[[item]]
 id = "bg-reef"
 name = "Coral Reef Background"
 category = "tank"
@@ -201,3 +223,16 @@ id = "bg-lagoon"
 name = "Lagoon Background"
 category = "tank"
 price = 100
+
+[[item]]
+id = "bg-winter"
+name = "Icy Winter Background"
+category = "tank"
+price = 100
+
+[[item]]
+id = "bg-christmas"
+name = "Christmas Background"
+category = "tank"
+price = 100
+until = 2026-12-31
