@@ -35,6 +35,16 @@ def week_plays(store) -> dict[str, int]:
     return plays
 
 
+def available(store, settings: dict) -> list[str]:
+    """The extras she can play at all (writing needs an approved prompt)."""
+    return [a for a in settings["mission"]["extras"] if a != "writing" or writing.has_prompts(store)]
+
+
+def all_done_today(store, settings: dict) -> bool:
+    """Has she finished spelling and every extra today?"""
+    return set(get_today(store)["done"]) >= {"spelling", *available(store, settings)}
+
+
 def choices(store, settings: dict) -> dict:
     """What she can pick from today: `options`, and those of them that are `required`.
 
@@ -42,7 +52,7 @@ def choices(store, settings: dict) -> dict:
     mission, they are required; when they can't fill it, the others come back for the open places.
     """
     cfg = settings["mission"]
-    everything = [a for a in cfg["extras"] if a != "writing" or writing.has_prompts(store)]
+    everything = available(store, settings)
     plays = week_plays(store)
     left = [a for a in everything if plays.get(a, 0) < cfg["max_weekly_plays"]]
     return {"options": left if len(left) >= cfg["min_extras"] else everything,

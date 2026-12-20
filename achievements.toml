@@ -1,5 +1,6 @@
 # Achievements. Each fires once (per tier), shows a pop-up, and awards `credits`.
 # `rule.counter` names a stat computed in app/achievements.py; `at_least` or `tiers` set the thresholds.
+# `repeatable` ones are earned again each time the counter goes up; `daily` ones once each day.
 # Hidden achievements aren't shown on the trophy shelf until earned.
 
 # --- Showing up ---
@@ -336,8 +337,9 @@ hidden = true
 id = "marathon"
 name = "Marathon"
 description = "Do every activity in one day."
-rule = { counter = "all_activities_days", at_least = 1 }
+rule = { counter = "all_activities_today", at_least = 1 }
 credits = 20
+daily = true
 hidden = true
 
 [[achievement]]

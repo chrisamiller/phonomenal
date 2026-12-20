@@ -146,6 +146,8 @@ Both word-chain tools pick the least-played chains first.
 ## Achievements
 See `achievements.toml`. Day-streak achievements (3, 5, 7, 14 and 30 days in a row) are `repeatable`:
 every new streak that reaches the length earns them again. Never lost or reset.
+Marathon (every activity in one day) is `daily`: earned at most once a day, and the shelf counts how often.
+It only looks at today, so adding a new activity later doesn't change the count.
 - **During a game:** credit pop-ups appear as they happen. Achievements are saved for the game's
   completion page, which lists the credits earned and every new achievement.
 - **Trophy shelf:** shows only earned achievements, newest first, with a "New today!" badge.

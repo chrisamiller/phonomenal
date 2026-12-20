@@ -1,4 +1,5 @@
 import importlib
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -198,6 +199,34 @@ def test_streak_achievements_repeat(client):
     assert {"on-a-roll#2", "high-five#1"} <= ids
     shelf = {i["id"]: i for i in c.get("/api/trophies").json()["items"]}
     assert shelf["on-a-roll"]["times"] == 2
+
+
+def test_marathon_is_earned_once_a_day_and_counted(client):
+    c, main = client
+    def play_everything():
+        settings = main.load_settings()
+        awards = []
+        for a in ["spelling"] + settings["mission"]["extras"]:
+            main.missions.complete_activity(main.store, settings, a)
+            awards.append([x for x in main.achievements.check(main.store, settings) if x["achievement"] == "marathon"])
+        return awards
+
+    def yesterday():  # move today's awards and mission a day back
+        for e in main.store.docs("achievements").values():
+            ts = datetime.fromisoformat(e["ts"]) - timedelta(days=1)
+            main.store.put_docs("achievements", [{**e, "ts": ts.isoformat()}])
+        m = main.missions.get_today(main.store)
+        main.store.put_docs("missions", [{**m, "done": {}, "plays": {}}])
+
+    c.post("/api/mission/choose", json={"extras": ["split", "match"]})
+    awards = play_everything()
+    assert not any(awards[:-1]) and [(a["id"], a["credits"]) for a in awards[-1]] == [("marathon#1", 20)]
+    assert not any(play_everything())  # once a day
+    yesterday()
+    assert not main.achievements.check(main.store, main.load_settings())
+    assert [a["times"] for a in play_everything()[-1]] == [2]
+    shelf = {i["id"]: i for i in c.get("/api/trophies").json()["items"]}
+    assert shelf["marathon"]["times"] == 2 and shelf["marathon"]["today"]
 
 
 def test_bonus_replays_earn_capped_credits(client):

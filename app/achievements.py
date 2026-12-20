@@ -3,7 +3,8 @@
 Stats are recomputed from scratch on each check (the data is small), so
 achievements are also retroactive: adding a new one awards it if already earned.
 Earned achievements are never removed. `repeatable` achievements are earned again each
-time their counter goes up (e.g. every new 3-day streak).
+time their counter goes up (e.g. every new 3-day streak). `daily` ones are earned at most once
+a day: their counter says whether today counts, so adding a game later can't change past days.
 """
 import re
 import tomllib
@@ -55,9 +56,8 @@ def compute_stats(store, settings: dict) -> dict:
         s["early_missions"] += t.hour < 8
         s["late_missions"] += t.hour >= 19
         s["comeback_missions"] += bool(m.get("returning"))
-        all_acts = ["spelling"] + settings["mission"]["extras"]
-        s["all_activities_days"] += all(a in m["done"] for a in all_acts)
     s["missions_completed"] = len(done)
+    s["all_activities_today"] = int(missions.all_done_today(store, settings))
     goal_weeks = sorted(w for w, n in per_week.items() if n >= goal)
     s["weekly_goals_met"] = len(goal_weeks)
     s["perfect_weeks"] = sum(n >= 7 for n in per_week.values())
@@ -172,6 +172,15 @@ def _thresholds(rule: dict) -> list[int]:
     return rule["tiers"] if "tiers" in rule else [rule["at_least"]]
 
 
+def _repeats(a: dict) -> bool:
+    """Can it be earned more than once?"""
+    return bool(a.get("repeatable") or a.get("daily"))
+
+
+def _earned_today(awards: list[dict]) -> bool:
+    return any(_local(e["ts"]).date() == datetime.now().date() for e in awards)
+
+
 def check(store, settings: dict) -> list[dict]:
     """Award any newly earned achievements (and their credits). Returns popup-ready awards."""
     awards = []
@@ -180,9 +189,12 @@ def check(store, settings: dict) -> list[dict]:
         stats = compute_stats(store, settings)
         new = []
         for a in load():
-            if a.get("repeatable"):
-                times = sum(1 for e in earned.values() if e["achievement"] == a["id"])
-                for k in range(times + 1, stats.get(a["rule"]["counter"], 0) + 1):
+            if _repeats(a):
+                mine = [e for e in earned.values() if e["achievement"] == a["id"]]
+                times, total = len(mine), stats.get(a["rule"]["counter"], 0)
+                if a.get("daily"):
+                    total = times + (total >= a["rule"]["at_least"] and not _earned_today(mine))
+                for k in range(times + 1, total + 1):
                     new.append({"id": f"{a['id']}#{k}", "achievement": a["id"], "tier": None, "times": k,
                                 "name": a["name"], "description": a["description"], "credits": a.get("credits", 0),
                                 "ts": datetime.now().astimezone().isoformat()})
@@ -209,11 +221,10 @@ def check(store, settings: dict) -> list[dict]:
 def shelf(store) -> dict:
     """Earned achievements only (most recent first), plus how many are still to earn."""
     earned = list(store.docs(EARNED).values())
-    today = datetime.now().astimezone().date()
     items, unearned = [], 0
     for a in load():
         mine = [e for e in earned if e["achievement"] == a["id"]]
-        if not a.get("repeatable"):  # ignore awards from thresholds that have since been changed
+        if not _repeats(a):  # ignore awards from thresholds that have since been changed
             tiers = _thresholds(a["rule"])
             valid = {a["id"]} if len(tiers) == 1 else {f"{a['id']}@{t}" for t in tiers}
             mine = [e for e in mine if e["id"] in valid]
@@ -221,14 +232,14 @@ def shelf(store) -> dict:
             unearned += 1
             continue
         last = max(mine, key=lambda e: e["ts"])
-        tiers = None if a.get("repeatable") else _thresholds(a["rule"])
+        tiers = None if _repeats(a) else _thresholds(a["rule"])
         items.append({
             "id": a["id"], "name": a["name"], "description": a["description"], "hidden": a.get("hidden", False),
-            "times": len(mine) if a.get("repeatable") else None,
+            "times": len(mine) if _repeats(a) else None,
             "tiers": tiers if tiers and len(tiers) > 1 else None,
             "earned_tiers": sorted(e["tier"] for e in mine if e.get("tier")),
             "last_earned": last["ts"],
-            "today": any(datetime.fromisoformat(e["ts"]).astimezone().date() == today for e in mine),
+            "today": _earned_today(mine),
         })
     items.sort(key=lambda i: i["last_earned"], reverse=True)
     return {"items": items, "unearned": unearned}
