@@ -85,7 +85,10 @@ def test_teachers_see_only_their_students(school):
     assert t.get("/api/economy").json()["balance"] == 50                  # the first student by default
     assert t.get("/api/economy?student=kai").status_code == 403
     assert t.get("/api/backup?student=kai").status_code == 403
-    assert '"student": "sam"' in t.get("/api/backup?student=sam").text
+    r = t.get("/api/backup?student=sam")
+    assert '"student": "sam"' in r.text
+    assert "spelling-backup-sam-" in r.headers["content-disposition"]
+    assert "writing-sam-" in t.get("/api/export/writing?student=sam").headers["content-disposition"]
     assert t.get("/api/admin/users").status_code == 403                   # only the owner lists everyone
     owner, _ = signed_in(school, "chris", "owner-pw")
     assert [s["id"] for s in owner.get("/api/me").json()["students"]] == ["kai", "lexi", "sam"]

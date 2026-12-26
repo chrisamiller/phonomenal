@@ -33,11 +33,11 @@ start_level = 3              # new words start at this level; easier ones are sk
 priority_tags = ["custom-words"]  # words with these tags come first for EVERY student (per-student lists: "Their own words" on the progress page)
 priority_per_session = 1     # how many of those (or of a student's own words) per session; teachers can change it per student
 preview_fraction = 0.2       # share of new words taken from harder levels (once the current level is solid)
-preview_max_level = 6        # those stretch words rotate through the levels above hers, up to this one
+preview_max_level = 6        # those stretch words rotate through the levels above the student's, up to this one
 max_heart_per_session = 1    # irregular "heart" words (said, was, laugh…)
 homophone_gap_days = 7       # practice days between introducing a word and its homophone (there / their)
 
-# Pacing: slow down new words when recent answers show she's struggling.
+# Pacing: slow down new words when recent answers show the student is struggling.
 pace_window_days = 7         # look at words reviewed in the last N practice days
 pace_min_reviews = 10        # …once there are at least this many
 pace_slow_below = 0.75       # share answered right on the last try below this: half as many new words
@@ -112,7 +112,7 @@ replace_sources = ["macos-say"]
 
 [mission]
 weekly_goal = 5                 # mission days per week (Monday to Sunday)
-extras = ["writing", "split", "match", "change", "slicer", "radar"]   # activities she can add to spelling
+extras = ["writing", "split", "match", "change", "slicer", "radar"]   # activities a student can add to spelling
 min_extras = 2
 max_extras = 2
 max_weekly_plays = 2            # an activity finished this often this week isn't offered for the mission (bonus play still is)

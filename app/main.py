@@ -94,8 +94,8 @@ def _bad(e: ValueError):
 
 
 # ---------------------------------------------------------------- saved progress
-# Each activity's in-progress state, so a reload carries on where she left off. Kept for the day it was
-# saved (server local time, i.e. the family's time zone); after midnight it's ignored and she starts fresh.
+# Each activity's in-progress state, so a reload carries on where the student left off. Kept for the day it
+# was saved (in the student's time zone); after their midnight it's ignored and they start fresh.
 SAVED = "saved_progress"
 ACTIVITIES = ("spelling", "writing", "split", "match", "change", "slicer", "radar")
 PAGES = ("/", "/progress", "/say")
@@ -314,7 +314,7 @@ def writing_submit(wr: Writing):
 @app.get("/api/export/writing")
 def export_writing():
     return Response(writing.export_csv(store), media_type="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename=writing-{scheduler.today()}.csv"})
+                    headers={"Content-Disposition": f"attachment; filename=writing-{current_student()}-{scheduler.today()}.csv"})
 
 
 # ---------------------------------------------------------------- sound splitting
@@ -635,7 +635,7 @@ def _levels_report(words: dict, progress: dict, day: int) -> dict:
 def backup():
     """This student's data (and the shared word list) as one JSON file; restore with `restore-backup --student`."""
     import json
-    name = f"spelling-backup-{scheduler.today().isoformat()}.json"
+    name = f"spelling-backup-{current_student()}-{scheduler.today().isoformat()}.json"
     return Response(json.dumps(store.dump(), ensure_ascii=False), media_type="application/json",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 

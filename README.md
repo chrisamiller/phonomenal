@@ -2,7 +2,7 @@
 
 A spelling and phonics practice app.
 
-Each day is a **mission**: 20 spelling words plus two other activities she picks (writing,
+Each day is a **mission**: 20 spelling words plus two other activities the student picks (writing,
 sound splitting, sound match, changing words one sound at a time, slicing up long words,
 spotting the spelling that looks right). Finished activities earn credits for decorating an
 aquarium, with achievements along the way and a weekly goal of 5 practice days. An activity
@@ -24,9 +24,9 @@ python3 -m venv .venv
 ```
 
 Open http://127.0.0.1:8811 for practice. The grown-ups' page is http://127.0.0.1:8811/progress
-(not linked from the practice page). It shows word progress, the credits economy, earned
+(not linked from the practice page). Teachers see it for their own students. It shows word progress, the credits economy, earned
 achievements, and a writing export. It also links to "Say it out loud" (`/say`): word chains to read
-with her. That isn't part of the mission and earns no credits.
+with the student. That isn't part of the mission and earns no credits.
 
 **Signing in:** every page needs a sign-in, with a user name and password. There are three kinds of account:
 - **Students** use the practice pages, and only ever see their own progress, credits and aquarium.
@@ -191,12 +191,12 @@ Capitalisation is kept: "May" (the month) and "may" are different words.
 
   Scores are split into 10 levels. Within a level, words that share a spelling pattern (all the
   "ai" words, say) come together.
-  - Each session gets one of her own words (`priority_tags`), at most one irregular "heart" word,
+  - Each session gets one of the student's own words (see Their own words), at most one irregular "heart" word,
     and a preview word from the next level once the current level is solid.
   - A homophone is never introduced within a week of its partner.
-  - **Pacing:** when recent answers show she's struggling, new words slow down or pause until
+  - **Pacing:** when recent answers show the student is struggling, new words slow down or pause until
     reviews recover.
-  - The grown-ups' page shows her current level, the pace, and the next new words.
+  - The grown-ups' page shows the student's current level, the pace, and the next new words.
   - **Overrides:** export the words, put a number in the `level` column, then `add` the file back.
   - **Setup:** run `rank-words` once after setting up (and after changing the weights). It needs
     `requirements-tools.txt` for word frequencies. Words added later are ranked automatically.
