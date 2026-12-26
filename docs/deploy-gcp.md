@@ -259,8 +259,9 @@ against Firestore. The first one, the owner, turns the old sign-in off:
 
 ```bash
 export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
-.venv/bin/python -m app.cli user add chris --role owner --name Chris
-.venv/bin/python -m app.cli user add lexi --role student --name Lexi    # she signs in again with this password
+.venv/bin/python -m app.cli user add admin --role owner --name Admin
+.venv/bin/python -m app.cli user add chris --role teacher --name Chris
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi --teacher chris   # she signs in again with this password
 ```
 
 Between the move and the deploy, the old revision sees an empty account (no progress or credits), so

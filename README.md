@@ -40,10 +40,9 @@ There's also a **demo** student that anyone can be given. It starts with 300 coi
 Accounts are made on the command line, or on the grown-ups' page under **Accounts**:
 
 ```bash
-.venv/bin/python -m app.cli user add chris --role owner --name Chris      # first: the owner
-.venv/bin/python -m app.cli user add lexi --role student --name Lexi      # her existing progress is kept
-.venv/bin/python -m app.cli user add rivera --role teacher --name "Ms Rivera"
-.venv/bin/python -m app.cli user assign lexi rivera
+.venv/bin/python -m app.cli user add admin --role owner --name Admin      # first: the owner
+.venv/bin/python -m app.cli user add chris --role teacher --name Chris
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi --teacher chris   # her existing progress is kept
 .venv/bin/python -m app.cli user demo                                    # create (or reset) the demo
 .venv/bin/python -m app.cli user list
 ```
@@ -69,6 +68,11 @@ the shared word list, as one JSON file. `export-backup` on the command line save
 student included, in the same format as `data/db.json`. `restore-backup` loads either kind back into either
 store. With `--student ID`, it replaces only that student's data. It saves the current data to
 `data/db.backup-before-restore-….json` first.
+
+**Full snapshots:** `./snapshot.sh create` saves everything in one private file,
+`backups/phonomenal-snapshot-….tar.gz`: the project folder and git history, the live database, the audio and the
+live app image. `check`, `restore-code`, `restore-data`, `restore-media` and `restore-app` use that file; the
+top of `snapshot.sh` explains each one. Database restores are exact, whichever version of the app made the data.
 
 **Testing locally:** `./reset_local_db.sh [student]` starts a fresh day: no mission chosen, nothing done yet today,
 and 1000 coins. It only changes `data/db.json`, never the live database.
