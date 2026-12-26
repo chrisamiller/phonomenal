@@ -157,6 +157,11 @@ def test_cli_accounts(main, capsys):
     cli.main(["user", "add", "chris", "--role", "owner", "--name", "Chris", "--password", "owner-pw"])
     cli.main(["user", "add", "rivera", "--role", "teacher", "--password", "teach-pw"])
     cli.main(["user", "add", "sam", "--role", "student", "--teacher", "rivera", "--password", "sam-pw"])
+    cli.main(["user", "role", "rivera", "owner"])
+    assert users.get(s, "rivera")["role"] == "owner"
+    cli.main(["user", "role", "rivera", "teacher"])
+    with pytest.raises(SystemExit):
+        cli.main(["user", "role", "sam", "owner"])                         # students stay students
     cli.main(["user", "assign", "sam", "chris"])
     assert users.get(s, "sam")["teachers"] == ["chris", "rivera"]
     cli.main(["user", "password", "sam", "--password", "sam-2"])

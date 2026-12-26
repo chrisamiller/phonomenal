@@ -17,7 +17,7 @@
   python -m app.cli export-backup [backup.json] [--student ID]  # everything (or one student), as one JSON file
   python -m app.cli restore-backup backup.json [--student ID]   # replace everything (or one student) with a backup (asks first)
   python -m app.cli migrate-multiuser [--student lexi]  # once: move single-user data under a student
-  python -m app.cli user list | add NAME --role owner|teacher|student [--teacher T] | password NAME
+  python -m app.cli user list | add NAME --role owner|teacher|student [--teacher T] | password NAME | role NAME teacher|owner
                     | assign STUDENT TEACHER [--remove] | remove NAME [--delete-data] | demo   # accounts
   python -m app.cli stats [--student ID]
   python -m app.cli master-known [--apply] [--student ID]  # quietly master words right (and easy) the first time
@@ -351,6 +351,9 @@ def user_command(store: LocalStore, args) -> None:
         elif args.action == "password":
             users.set_password(store, args.username, _password(args.password))
             print(f"changed the password for {args.username}; their other devices are signed out")
+        elif args.action == "role":
+            u = users.set_role(store, args.username, args.role)
+            print(f"{u['id']} is now {u['role']}")
         elif args.action == "assign":
             s = users.assign(store, args.student, args.teacher, add=not args.remove)
             print(f"{s['id']}'s teachers: {', '.join(s['teachers']) or 'none'}")
@@ -524,6 +527,9 @@ def main(argv=None) -> None:
     q = users_sub.add_parser("password")
     q.add_argument("username")
     q.add_argument("--password", help="default: asked for")
+    q = users_sub.add_parser("role", help="switch an account between teacher and owner")
+    q.add_argument("username")
+    q.add_argument("role", choices=["teacher", "owner"])
     q = users_sub.add_parser("assign")
     q.add_argument("student")
     q.add_argument("teacher")

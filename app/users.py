@@ -152,6 +152,18 @@ def assign(store, student: str, teacher: str, add: bool = True) -> dict:
     return s
 
 
+def set_role(store, uid: str, role: str) -> dict:
+    """Switch an account between teacher and owner (students stay students: their data is a student's)."""
+    user = get(store, uid)
+    if not user:
+        raise ValueError(f"No account called {uid}.")
+    if role not in ("teacher", "owner") or user["role"] == "student":
+        raise ValueError("Only teachers and owners can change role, to teacher or owner.")
+    user["role"] = role
+    store.put_docs(USERS, [user])
+    return user
+
+
 def remove(store, uid: str) -> None:
     """Delete an account. A student's data stays (store.delete_student removes it)."""
     user = get(store, uid)
