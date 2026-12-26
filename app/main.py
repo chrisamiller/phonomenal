@@ -5,11 +5,12 @@ from contextvars import ContextVar
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, radar, scheduler, slicer, writing
+from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, radar, scheduler, slicer, users, writing
 from .config import DATA_DIR, ROOT, default_student, load_settings
 from .grading import grade
 from .store import MIGRATE, open_store
@@ -18,12 +19,19 @@ base_store = open_store()   # shared data (words, prompts, ranking, media) and e
 if base_store.needs_migration():
     raise SystemExit(MIGRATE)
 
-# The student this request is for. Every request is the default student's for now; per-user sign-in will set it.
-_student: ContextVar[str | None] = ContextVar("student", default=None)
+# The student this request is for, set by the sign-in middleware: a student's own id, or for a teacher the
+# student they're looking at. Outside a request (tests, scripts) it's the original student.
+_OUTSIDE = object()
+_student: ContextVar = ContextVar("student", default=_OUTSIDE)
 
 
 def current_student() -> str:
-    return _student.get() or default_student()
+    sid = _student.get()
+    if sid is _OUTSIDE:
+        return default_student()
+    if sid is None:
+        raise HTTPException(404, "No student chosen (add a student first).")
+    return sid
 
 
 class _CurrentStudentStore:
@@ -637,6 +645,128 @@ def economy_report():
             "missions": missions.completed(store)[-30:]}
 
 
+# ---------------------------------------------------------------- accounts
+
+def _me(request: Request) -> dict:
+    return request.state.user
+
+
+def _owner(request: Request) -> dict:
+    user = _me(request)
+    if not users.is_owner(user):
+        raise HTTPException(403, "Only the owner can do that.")
+    return user
+
+
+def _need_accounts() -> None:
+    if not users.any_accounts(base_store):
+        raise HTTPException(400, "Create the owner account first: python -m app.cli user add NAME --role owner")
+
+
+@app.get("/api/me")
+def me(request: Request):
+    user = _me(request)
+    sid = _student.get()
+    return {"user": users.public(user), "is_teacher": users.is_teacher(user), "is_owner": users.is_owner(user),
+            "accounts": users.any_accounts(base_store),
+            "students": [users.public(s) for s in users.students_for(base_store, user)],
+            "student": sid if isinstance(sid, str) else None}
+
+
+class NewAccount(BaseModel):
+    name: str
+    username: str
+    password: str
+    teacher: str | None = None   # the owner can put a new student with a teacher
+
+
+@app.post("/api/admin/students")
+def add_student(a: NewAccount, request: Request):
+    """A teacher adds a student of their own (the owner: for any teacher, or none)."""
+    user = _me(request)
+    _need_accounts()
+    if users.is_owner(user):
+        teachers = [a.teacher] if a.teacher else []
+    else:
+        teachers = [user["id"]]
+    for t in teachers:
+        if not ((t2 := users.get(base_store, t)) and t2["role"] in ("teacher", "owner")):
+            raise HTTPException(400, f"No teacher called {t}.")
+    try:
+        s = users.create(base_store, a.username, a.name, "student", a.password, teachers=teachers)
+    except ValueError as e:
+        _bad(e)
+    return {"student": users.public(s)}
+
+
+@app.post("/api/admin/teachers")
+def add_teacher(a: NewAccount, request: Request):
+    _owner(request)
+    _need_accounts()
+    try:
+        t = users.create(base_store, a.username, a.name, "teacher", a.password)
+    except ValueError as e:
+        _bad(e)
+    return {"teacher": users.public(t)}
+
+
+class NewPassword(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/admin/password")
+def change_password(n: NewPassword, request: Request):
+    """Your own password, one of your students', or (the owner) anyone's."""
+    user = _me(request)
+    _need_accounts()
+    target = users.get(base_store, n.username)
+    allowed = target and (users.is_owner(user) or target["id"] == user["id"]
+                          or (target["role"] == "student" and users.can_see(base_store, user, target["id"])))
+    if not allowed:
+        raise HTTPException(403, "You can change your own password and your students' passwords.")
+    try:
+        changed = users.set_password(base_store, target["id"], n.password)
+    except ValueError as e:
+        _bad(e)
+    resp = JSONResponse({"ok": True})
+    if changed["id"] == user["id"]:   # other devices are signed out, but not this one
+        _set_cookie(resp, request, changed)
+    return resp
+
+
+@app.get("/api/admin/users")
+def list_users(request: Request):
+    _owner(request)
+    return {"users": sorted((users.public(u) for u in users.all_users(base_store).values()),
+                            key=lambda u: (-users.ROLES.index(u["role"]), u["name"].lower()))}
+
+
+class Assign(BaseModel):
+    student: str
+    teacher: str
+    add: bool = True
+
+
+@app.post("/api/admin/assign")
+def assign_student(a: Assign, request: Request):
+    _owner(request)
+    try:
+        return {"student": users.public(users.assign(base_store, a.student, a.teacher, a.add))}
+    except ValueError as e:
+        _bad(e)
+
+
+@app.post("/api/admin/demo/reset")
+def reset_demo(request: Request):
+    _owner(request)
+    demo = next((u for u in users.all_users(base_store).values() if u.get("demo")), None)
+    if not demo:
+        raise HTTPException(404, "There's no demo account (python -m app.cli user demo).")
+    users.reset_demo(base_store, demo)
+    return {"ok": True}
+
+
 app.mount("/media", StaticFiles(directory=base_store.media_dir), name="media")
 # check_dir=False: the clips aren't in git, so a fresh checkout can still start (sound match just stays silent).
 app.mount("/phonics-sounds", StaticFiles(directory=match.CLIPS_DIR, check_dir=False), name="phonics-sounds")
@@ -654,25 +784,73 @@ async def revalidate_app_files(request, call_next):
     return response
 
 
-@app.middleware("http")
-async def use_student(request, call_next):
-    token = _student.set(default_student(load_settings()))
-    try:
-        return await call_next(request)
-    finally:
-        _student.reset(token)
+# Who can load what. Students use the practice pages; teachers (and the owner) use the grown-ups' pages,
+# choosing a student with ?student=<id>. The original single sign-in (no accounts yet) can use both.
+TEACHER_PATHS = ("/progress", "/say", "/api/progress", "/api/economy", "/api/backup", "/api/export/writing",
+                 "/api/say/chain")
+ANYONE_PATHS = ("/logout", "/api/me")
+
+
+def _area(path: str) -> str:
+    if path in TEACHER_PATHS or path.startswith("/api/admin/"):
+        return "teacher"
+    if path in ANYONE_PATHS or path.startswith(("/media/", "/phonics-sounds/")):
+        return "anyone"
+    return "student"
+
+
+def _signed_in_user(request: Request, settings: dict) -> dict | None:
+    if not auth.enabled():
+        return users.legacy_user(settings)
+    user = auth.user_from_cookie(base_store, settings, request.cookies.get(auth.COOKIE))
+    return user and users.reset_demo_if_new_day(base_store, user)
+
+
+def _student_for(user: dict, area: str, asked: str | None) -> str | None:
+    if area == "student" or (users.is_student(user) and not asked):
+        return user["id"]
+    visible = users.students_for(base_store, user)
+    if asked:
+        if not any(s["id"] == asked for s in visible):
+            raise HTTPException(403, "That student isn't one of yours.")
+        return asked
+    return visible[0]["id"] if visible else None
+
+
+def _not_here(path: str, home: str):
+    if path.startswith("/api/"):
+        return JSONResponse({"detail": "This account can't use that."}, status_code=403)
+    return RedirectResponse(home, status_code=303)
 
 
 @app.middleware("http")
 async def require_sign_in(request, call_next):
     path = request.url.path
-    if not auth.enabled() or auth.is_open(path) or auth.valid_cookie(request.cookies.get(auth.COOKIE), load_settings()):
+    if auth.is_open(path):
         return await call_next(request)
-    if path.startswith("/api/"):
-        return JSONResponse({"detail": "Please sign in"}, status_code=401)
-    if path in PAGES:
-        return RedirectResponse(f"/login?next={path}", status_code=303)
-    return Response(status_code=401)
+    settings = load_settings()
+    user = await run_in_threadpool(_signed_in_user, request, settings)
+    if not user:
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "Please sign in"}, status_code=401)
+        if path in PAGES:
+            return RedirectResponse(f"/login?next={path}", status_code=303)
+        return Response(status_code=401)
+    area = _area(path)
+    if area == "teacher" and not users.is_teacher(user):
+        return _not_here(path, "/")
+    if area == "student" and not users.is_student(user):
+        return _not_here(path, "/progress")
+    try:
+        sid = await run_in_threadpool(_student_for, user, area, request.query_params.get("student"))
+    except HTTPException as e:
+        return JSONResponse({"detail": e.detail}, status_code=e.status_code)
+    request.state.user = user
+    token = _student.set(sid)
+    try:
+        return await call_next(request)
+    finally:
+        _student.reset(token)
 
 
 class Login(BaseModel):
@@ -682,14 +860,19 @@ class Login(BaseModel):
 
 @app.post("/api/login")
 async def login(body: Login, request: Request):
-    if not auth.check_password(load_settings(), body.username, body.password):
+    user = await run_in_threadpool(auth.login, base_store, load_settings(), body.username, body.password)
+    if not user:
         await asyncio.sleep(1)   # slows down guessing
         raise HTTPException(401, "That name or password isn't right. Try again!")
-    resp = JSONResponse({"ok": True})
-    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    resp.set_cookie(auth.COOKIE, auth.make_cookie(body.username), max_age=auth.MAX_AGE,
-                    httponly=True, samesite="lax", secure=https)
+    resp = JSONResponse({"ok": True, "home": "/" if users.is_student(user) else "/progress"})
+    _set_cookie(resp, request, user)
     return resp
+
+
+def _set_cookie(resp: Response, request: Request, user: dict) -> None:
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    resp.set_cookie(auth.COOKIE, auth.make_cookie(user), max_age=auth.MAX_AGE,
+                    httponly=True, samesite="lax", secure=https)
 
 
 @app.get("/login")

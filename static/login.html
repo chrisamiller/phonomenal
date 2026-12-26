@@ -54,8 +54,9 @@ form.onsubmit = async (e) => {
     body: JSON.stringify({ username: form.username.value, password: form.password.value }),
   });
   if (res.ok) {
-    const next = new URLSearchParams(location.search).get("next") || "/";
-    location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/";   // only same-site pages
+    const { home } = await res.json();   // "/" for students, "/progress" for teachers
+    const next = new URLSearchParams(location.search).get("next") || home;
+    location.href = next.startsWith("/") && !next.startsWith("//") ? next : home;   // only same-site pages
   } else {
     error.textContent = (await res.json().catch(() => ({}))).detail || "Something went wrong. Try again!";
     form.password.select();

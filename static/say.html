@@ -13,7 +13,8 @@
 <body>
 <main id="app">
   <section class="screen">
-    <p><a href="/progress">← Progress</a></p>
+    <p><a href="/progress" id="back">← Progress</a></p>
+    <script>document.getElementById("back").search = location.search;</script>
     <p class="headline">Say this out loud</p>
     <div id="say-words" class="word-stack" aria-live="polite"></div>
     <button id="say-next" class="big primary" disabled>Next word ↓</button>

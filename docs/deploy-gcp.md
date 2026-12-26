@@ -254,6 +254,15 @@ SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID .venv/bin/python
 ./deploy.sh
 ```
 
+Lexi's old sign-in keeps working after the deploy, until you create accounts. When you're ready, create them
+against Firestore. The first one, the owner, turns the old sign-in off:
+
+```bash
+export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
+.venv/bin/python -m app.cli user add chris --role owner --name Chris
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi    # she signs in again with this password
+```
+
 Between the move and the deploy, the old revision sees an empty account (no progress or credits), so
 don't let anyone practise in that gap. If you need to undo it, run `restore-backup before-multiuser.json`.
 That puts the data back under the student, so it's ready for the new code. After the move, rolling back

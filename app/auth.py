@@ -1,8 +1,11 @@
-"""Sign-in: one account, a signed cookie that lasts a year so she stays signed in on her device.
+"""Sign-in: accounts from app/users.py, and a signed cookie that lasts a year so a student stays signed in.
 
-Credentials come from [auth] in settings.toml, overridden by SPELLING_USERNAME / SPELLING_PASSWORD.
-The cookie is signed with SPELLING_SECRET_KEY, or a random key saved in the data folder.
-SPELLING_AUTH=off turns sign-in off (the tests use this).
+The cookie is "user|session version|issued|signature", signed with SPELLING_SECRET_KEY or a random key saved
+in the data folder. Changing a password bumps the session version, which signs out every device.
+
+Until the first account is created, the original single sign-in still works: the name from [auth] in
+settings.toml (or SPELLING_USERNAME) and SPELLING_PASSWORD, with its old cookie ("user|issued|signature").
+SPELLING_AUTH=off turns sign-in off (the tests use this): everyone is that original user.
 """
 import hashlib
 import hmac
@@ -10,6 +13,7 @@ import os
 import secrets
 import time
 
+from . import users
 from .config import DATA_DIR
 
 COOKIE = "spelling_session"
@@ -23,6 +27,7 @@ def enabled() -> bool:
 
 
 def credentials(settings: dict) -> tuple[str, str]:
+    """The original single sign-in (used only while there are no accounts)."""
     cfg = settings.get("auth", {})
     return (os.environ.get("SPELLING_USERNAME", cfg.get("username", "")),
             os.environ.get("SPELLING_PASSWORD", cfg.get("password", "")))
@@ -38,27 +43,54 @@ def _secret() -> bytes:
     return path.read_text().strip().encode()
 
 
-def check_password(settings: dict, username: str, password: str) -> bool:
+def _sign(payload: str) -> str:
+    return hmac.new(_secret(), payload.encode(), hashlib.sha256).hexdigest()
+
+
+def _legacy_login(settings: dict, username: str, password: str) -> bool:
     user, pw = credentials(settings)
     # Username ignores case ("lexi" works); the password must match exactly.
     return bool(user and pw) and hmac.compare_digest(username.strip().lower(), user.lower()) \
         and hmac.compare_digest(password, pw)
 
 
-def make_cookie(username: str) -> str:
-    payload = f"{username.strip().lower()}|{int(time.time())}"
-    sig = hmac.new(_secret(), payload.encode(), hashlib.sha256).hexdigest()
-    return f"{payload}|{sig}"
+def login(store, settings: dict, username: str, password: str) -> dict | None:
+    """The account for this name and password, or None."""
+    if not users.any_accounts(store):
+        return users.legacy_user(settings) if _legacy_login(settings, username, password) else None
+    user = users.get(store, username)
+    # Check a password even for an unknown name, so the answer takes the same time either way.
+    ok = users.check_password(user["password"] if user else users.hash_password("x"), password)
+    return user if user and ok else None
 
 
-def valid_cookie(value: str | None, settings: dict) -> bool:
+def make_cookie(user: dict) -> str:
+    if user["role"] == users.LEGACY:
+        payload = f"{user['id']}|{int(time.time())}"
+    else:
+        payload = f"{user['id']}|{user.get('sv', 0)}|{int(time.time())}"
+    return f"{payload}|{_sign(payload)}"
+
+
+def user_from_cookie(store, settings: dict, value: str | None) -> dict | None:
+    """The signed-in account, or None (no cookie, a forged or expired one, or a changed password)."""
+    parts = (value or "").split("|")
+    if len(parts) not in (3, 4) or not hmac.compare_digest(parts[-1], _sign("|".join(parts[:-1]))):
+        return None
     try:
-        user, issued, sig = (value or "").rsplit("|", 2)
+        issued = int(parts[-2])
     except ValueError:
-        return False
-    good = hmac.new(_secret(), f"{user}|{issued}".encode(), hashlib.sha256).hexdigest()
-    return (hmac.compare_digest(sig, good) and user == credentials(settings)[0].lower()
-            and time.time() - int(issued) < MAX_AGE)
+        return None
+    if time.time() - issued >= MAX_AGE:
+        return None
+    if len(parts) == 3:   # the original single sign-in: only while there are no accounts
+        if users.any_accounts(store) or parts[0] != credentials(settings)[0].lower():
+            return None
+        return users.legacy_user(settings)
+    user = users.get(store, parts[0])
+    if not user or str(user.get("sv", 0)) != parts[1]:
+        return None
+    return user
 
 
 def is_open(path: str) -> bool:

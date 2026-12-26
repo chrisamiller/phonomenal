@@ -17,6 +17,8 @@
   python -m app.cli export-backup [backup.json] [--student ID]  # everything (or one student), as one JSON file
   python -m app.cli restore-backup backup.json [--student ID]   # replace everything (or one student) with a backup (asks first)
   python -m app.cli migrate-multiuser [--student lexi]  # once: move single-user data under a student
+  python -m app.cli user list | add NAME --role owner|teacher|student [--teacher T] | password NAME
+                    | assign STUDENT TEACHER [--remove] | remove NAME [--delete-data] | demo   # accounts
   python -m app.cli stats [--student ID]
   python -m app.cli master-known [--apply] [--student ID]  # quietly master words right (and easy) the first time
   python -m app.cli rename-tag OLD NEW [--apply]  # rename a tag on every word (update settings.toml too)
@@ -316,6 +318,71 @@ def migrate_multiuser(store: LocalStore, student: str, yes: bool) -> None:
     print(f"done: {describe(store.dump())}")
 
 
+def _password(given: str | None) -> str:
+    if given:
+        return given
+    import getpass
+    pw = getpass.getpass("Password: ")
+    if pw != getpass.getpass("Again: "):
+        sys.exit("the passwords don't match; nothing changed")
+    return pw
+
+
+def user_command(store: LocalStore, args) -> None:
+    """Accounts: list, add, password, assign, remove, demo."""
+    from . import users
+    try:
+        if args.action == "list":
+            every = users.all_users(store)
+            if not every:
+                print("No accounts yet: the original single sign-in from settings.toml is in use.")
+            for u in sorted(every.values(), key=lambda u: (-users.ROLES.index(u["role"]), u["id"])):
+                extra = f" teachers: {', '.join(u['teachers']) or 'none'}" if u["role"] == "student" else ""
+                print(f"{u['role']:8} {u['id']:16} {u['name']}{' (demo)' if u.get('demo') else ''}{extra}")
+            orphans = sorted(set(store.students()) - set(every))
+            if orphans:
+                print(f"student data with no account: {', '.join(orphans)}")
+        elif args.action == "add":
+            if not users.any_accounts(store) and args.role != "owner":
+                sys.exit("Create the owner account first (--role owner): the first account turns off the old single sign-in.")
+            u = users.create(store, args.username, args.name, args.role, _password(args.password), teachers=args.teacher)
+            has_data = u["role"] == "student" and u["id"] in store.students()
+            print(f"added {u['role']} {u['id']} ({u['name']})" + (" — their existing progress is kept" if has_data else ""))
+        elif args.action == "password":
+            users.set_password(store, args.username, _password(args.password))
+            print(f"changed the password for {args.username}; their other devices are signed out")
+        elif args.action == "assign":
+            s = users.assign(store, args.student, args.teacher, add=not args.remove)
+            print(f"{s['id']}'s teachers: {', '.join(s['teachers']) or 'none'}")
+        elif args.action == "remove":
+            u = users.get(store, args.username)
+            if not u:
+                sys.exit(f"No account called {args.username}.")
+            what = f"the account {u['id']}" + (" and all their progress" if args.delete_data else "")
+            if not args.yes and input(f"Remove {what}? Type 'remove' to continue: ").strip() != "remove":
+                sys.exit("cancelled; nothing changed")
+            if args.delete_data:
+                _save_safety_copy(store, "remove")
+            users.remove(store, u["id"])
+            if args.delete_data and u["id"] in store.students():
+                store.delete_student(u["id"])
+            print(f"removed {what}")
+        elif args.action == "demo":
+            demo = next((u for u in users.all_users(store).values() if u.get("demo")), None)
+            if demo:
+                if args.password:
+                    users.set_password(store, demo["id"], args.password)
+                users.reset_demo(store, demo)
+                print(f"reset the demo account {demo['id']}")
+            else:
+                if not users.any_accounts(store):
+                    sys.exit("Create the owner account first: python -m app.cli user add NAME --role owner")
+                demo = users.create_demo(store, _password(args.password))
+                print(f"created the demo account {demo['id']}; it starts fresh each day")
+    except ValueError as e:
+        sys.exit(str(e))
+
+
 def rename_tag(store: LocalStore, old: str, new: str, apply: bool) -> None:
     """Rename a tag on every word that has it. Without --apply, only reports what would change."""
     changed = []
@@ -445,13 +512,35 @@ def main(argv=None) -> None:
     p.add_argument("file", type=Path)
     p.add_argument("--student", help="replace only this student's data")
     p.add_argument("--yes", action="store_true", help="don't ask for confirmation")
+    p = sub.add_parser("user", help="accounts: list, add, password, assign, remove, demo")
+    users_sub = p.add_subparsers(dest="action", required=True)
+    users_sub.add_parser("list")
+    q = users_sub.add_parser("add")
+    q.add_argument("username")
+    q.add_argument("--role", required=True, choices=["student", "teacher", "owner"])
+    q.add_argument("--name", default="", help="the name shown in the app (default: the user name)")
+    q.add_argument("--teacher", action="append", default=[], help="students: a teacher who can see them (repeatable)")
+    q.add_argument("--password", help="default: asked for")
+    q = users_sub.add_parser("password")
+    q.add_argument("username")
+    q.add_argument("--password", help="default: asked for")
+    q = users_sub.add_parser("assign")
+    q.add_argument("student")
+    q.add_argument("teacher")
+    q.add_argument("--remove", action="store_true", help="take the student away from this teacher instead")
+    q = users_sub.add_parser("remove")
+    q.add_argument("username")
+    q.add_argument("--delete-data", action="store_true", help="also delete a student's progress (a copy is saved first)")
+    q.add_argument("--yes", action="store_true")
+    q = users_sub.add_parser("demo", help="create the demo account, or reset it")
+    q.add_argument("--password", help="default: asked for (when creating)")
     p = sub.add_parser("migrate-multiuser")
     p.add_argument("--student", help="who the existing data belongs to (default: the sign-in name, e.g. lexi)")
     p.add_argument("--yes", action="store_true", help="don't ask for confirmation")
     args = ap.parse_args(argv)
 
     store = open_store()
-    if args.cmd in ("stats", "master-known") and store.needs_migration():
+    if args.cmd in ("stats", "master-known", "user") and store.needs_migration():
         sys.exit(MIGRATE)
     if args.cmd in ("stats", "master-known", "migrate-multiuser"):
         args.student = args.student or default_student()
@@ -476,6 +565,8 @@ def main(argv=None) -> None:
         export_backup(store, args.out, args.student)
     elif args.cmd == "restore-backup":
         restore_backup(store, args.file, args.yes, args.student)
+    elif args.cmd == "user":
+        user_command(store, args)
     elif args.cmd == "migrate-multiuser":
         migrate_multiuser(store, args.student, args.yes)
     elif args.cmd == "build-phonics":

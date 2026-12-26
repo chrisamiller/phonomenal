@@ -90,6 +90,12 @@ function drawChoices(h) {
     // Refused only when the choices have changed since the page was drawn: show the new ones.
     await api("/api/mission/choose", { extras: [...picked] }).catch(() => {});
     loadHome();
+// Who's signed in, so children sharing a device can switch (only once there are accounts).
+api("/api/me").then((m) => {
+  if (!m.accounts) return;
+  $("who-name").textContent = m.user.name;
+  $("who").hidden = false;
+}).catch(() => {});
   };
 }
 
@@ -106,3 +112,9 @@ $("open-trophies").onclick = openTrophies;
 for (const b of document.querySelectorAll("[data-home]")) b.onclick = loadHome;
 
 loadHome();
+// Who's signed in, so children sharing a device can switch (only once there are accounts).
+api("/api/me").then((m) => {
+  if (!m.accounts) return;
+  $("who-name").textContent = m.user.name;
+  $("who").hidden = false;
+}).catch(() => {});

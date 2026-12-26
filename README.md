@@ -28,12 +28,31 @@ Open http://127.0.0.1:8811 for practice. The grown-ups' page is http://127.0.0.1
 achievements, and a writing export. It also links to "Say it out loud" (`/say`): word chains to read
 with her. That isn't part of the mission and earns no credits.
 
-**Signing in:** every page needs a sign-in. The name is in `[auth]` in `settings.toml` (name
-"Lexi"; the name isn't case-sensitive). The password comes from the `SPELLING_PASSWORD` environment
-variable, so it never goes in the repo. Locally, start the server with
-`SPELLING_PASSWORD=… .venv/bin/uvicorn app.main:app`, or use `SPELLING_AUTH=off` to skip sign-in. She stays signed in on a device for a
-year, and the grown-ups' page has a Sign out link. The cookie is signed with a random key saved as
-`data/secret_key`. `SPELLING_AUTH=off` turns sign-in off.
+**Signing in:** every page needs a sign-in, with a user name and password. There are three kinds of account:
+- **Students** use the practice pages, and only ever see their own progress, credits and aquarium.
+- **Teachers** use the grown-ups' page (`/progress`). They see only their own students, can add students,
+  and can change their students' passwords.
+- **The owner** (you) sees every student, adds teachers, decides who teaches whom, and can reset the demo.
+
+There's also a **demo** student that anyone can be given. It starts with 300 coins and starts fresh every day
+(see `[demo]` in `settings.toml`).
+
+Accounts are made on the command line, or on the grown-ups' page under **Accounts**:
+
+```bash
+.venv/bin/python -m app.cli user add chris --role owner --name Chris      # first: the owner
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi      # her existing progress is kept
+.venv/bin/python -m app.cli user add rivera --role teacher --name "Ms Rivera"
+.venv/bin/python -m app.cli user assign lexi rivera
+.venv/bin/python -m app.cli user demo                                    # create (or reset) the demo
+.venv/bin/python -m app.cli user list
+```
+
+Until the first account exists, the original single sign-in still works. That's the name in `[auth]` in
+`settings.toml` ("Lexi", not case-sensitive) with the password from `SPELLING_PASSWORD`, and it can use
+every page. Creating the owner account turns it off. People stay signed in on a device for a year.
+Changing a password signs that person out everywhere else. Both pages have a Sign out link. The cookie
+is signed with a random key saved as `data/secret_key`. `SPELLING_AUTH=off` turns sign-in off.
 
 **Deploying:** `docs/deploy-gcp.md` covers Cloud Run, Cloud Storage and Firestore. The app and every
 command-line tool use `data/db.json` by default, or Firestore with `SPELLING_STORE=firestore`.

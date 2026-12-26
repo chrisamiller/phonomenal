@@ -156,8 +156,14 @@ up_at = 0.8                # this share right moves up a tier
 down_at = 0.5              # this share or less moves down
 
 [auth]
-# The sign-in page. The password isn't kept here: set SPELLING_PASSWORD in the environment
-# (on Cloud Run it comes from Secret Manager). With no password set, nobody can sign in.
+# The original single sign-in, used only until the first account is created (`python -m app.cli user add`).
+# The name also gives the original student's id ("lexi"). The password isn't kept here: set SPELLING_PASSWORD
+# in the environment (on Cloud Run it comes from Secret Manager). With no password set, nobody can sign in.
 # SPELLING_USERNAME / SPELLING_SECRET_KEY override the name and the cookie-signing key.
 username = "Lexi"
 password = ""
+
+[demo]
+# The shared demo student (`python -m app.cli user demo`). It starts fresh each day on its first use.
+username = "demo"
+coins = 300         # credits it starts with

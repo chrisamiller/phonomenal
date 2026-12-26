@@ -26,14 +26,72 @@
     .pager button { font-size: .9rem; padding: 6px 14px; border-radius: 8px; }
     .pager button:disabled { opacity: .4; cursor: default; }
     h2 { margin: 12px 0 0; font-size: 1.2rem; }
+    .accounts { background: var(--card); border-radius: 12px; padding: 10px 14px; }
+    .accounts summary { cursor: pointer; font-weight: 600; }
+    .accounts form { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-start; margin: 8px 0; }
+    .accounts input, .accounts select, #student-pick { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, var(--card)); color: var(--ink); }
+    .accounts h3 { margin: 14px 0 0; font-size: 1rem; }
+    .accounts button { font-size: .9rem; padding: 6px 14px; border-radius: 8px; }
+    .msg { min-height: 1.2em; margin: 4px 0; }
+    #student-picker { flex-direction: row; font-weight: 600; }
   </style>
 </head>
 <body>
 <main id="app">
   <section class="screen">
-    <p class="row" style="justify-content: space-between"><a href="/">← Back to practice</a><span class="row"><a href="/api/backup" download>⬇ Export backup</a><a href="/logout">Sign out</a></span></p>
-    <h1>Progress</h1>
-    <p class="row"><a class="btn" href="/say">🗣️ Say it out loud</a><span class="muted">Word chains to read together. No credits.</span></p>
+    <p class="row" style="justify-content: space-between">
+      <span class="row"><a href="/" id="back-to-practice" hidden>← Back to practice</a>
+        <label class="row" id="student-picker" hidden>Student <select id="student-pick"></select></label></span>
+      <span class="row"><a href="/api/backup" id="backup-link" download>⬇ Export backup</a><span class="muted" id="me-name"></span><a href="/logout">Sign out</a></span>
+    </p>
+
+    <details class="accounts" id="accounts" hidden>
+      <summary>Accounts</summary>
+      <p class="muted" id="accounts-legacy" hidden>Everyone signs in with the one name and password from settings.toml.
+        To give each child their own sign-in, create your owner account first:
+        <code>python -m app.cli user add NAME --role owner</code></p>
+      <div id="accounts-body" hidden>
+        <h3>Add a student</h3>
+        <form id="add-student">
+          <input name="name" placeholder="Name (shown to them)" required>
+          <input name="username" placeholder="User name (e.g. sam)" required autocapitalize="none" spellcheck="false">
+          <input name="password" placeholder="Password" required>
+          <select name="teacher" class="owner-only" hidden><option value="">No teacher (only you)</option></select>
+          <button>Add</button>
+        </form>
+        <h3>Change a password</h3>
+        <form id="change-password">
+          <select name="username" id="password-who"></select>
+          <input name="password" placeholder="New password" required>
+          <button>Change</button>
+        </form>
+        <div class="owner-only" hidden>
+          <h3>Everyone</h3>
+          <div class="scroll"><table><thead><tr><th>Role</th><th>User name</th><th>Name</th><th>Teachers</th></tr></thead><tbody id="users"></tbody></table></div>
+          <h3>Add a teacher</h3>
+          <form id="add-teacher">
+            <input name="name" placeholder="Name" required>
+            <input name="username" placeholder="User name" required autocapitalize="none" spellcheck="false">
+            <input name="password" placeholder="Password" required>
+            <button>Add</button>
+          </form>
+          <h3>Who teaches whom</h3>
+          <form id="assign">
+            <select name="student" id="assign-student"></select>
+            <select name="teacher" id="assign-teacher"></select>
+            <button name="add" value="1">Add teacher</button><button name="add" value="0">Remove teacher</button>
+          </form>
+          <h3>Demo account</h3>
+          <form id="demo-reset"><span class="muted">Starts fresh every day on its own.</span><button>Reset it now</button></form>
+        </div>
+        <p class="msg" id="accounts-msg" role="status"></p>
+      </div>
+    </details>
+
+    <h1 id="title">Progress</h1>
+    <p class="muted" id="no-students" hidden>No students yet. Add one under Accounts.</p>
+    <div id="report">
+    <p class="row"><a class="btn" href="/say" id="say-link">🗣️ Say it out loud</a><span class="muted">Word chains to read together. No credits.</span></p>
     <p class="muted" id="clock"></p>
     <div class="stats" id="tiles"></div>
 
@@ -45,7 +103,7 @@
     <h2>Writing</h2>
     <div class="row">
       <span class="muted" id="writing-info"></span>
-      <a class="btn" href="/api/export/writing">⬇ Export all writing (CSV)</a>
+      <a class="btn" href="/api/export/writing" id="writing-link">⬇ Export all writing (CSV)</a>
     </div>
 
     <h2>Credits economy</h2>
@@ -94,10 +152,13 @@
       <button id="prev">← Prev</button>
       <button id="next">Next →</button>
     </div>
+    </div>
   </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+// The student being looked at, carried on every request and link as ?student=<id>.
+let Q = "";
 const PAGE_SIZE = 50;
 let data = null, sortKey = "difficulty", sortDir = -1, page = 0;
 const fmt = (iso) => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
@@ -126,8 +187,27 @@ function render() {
     cell(w.streak, "num"), cell(w.difficulty, "num"), cell(dueText(w.due_in)))));
 }
 
+async function getJSON(path) {
+  const r = await fetch(path);
+  if (r.status === 401) { location.href = "/login?next=/progress"; throw new Error("signed out"); }
+  return r.json();
+}
+
 (async () => {
-  data = await (await fetch("/api/progress")).json();
+  const me = await getJSON("/api/me" + location.search);
+  setUpAccounts(me);
+  const current = me.students.find((s) => s.id === me.student);
+  if (!current) {
+    $("report").hidden = true;
+    $("no-students").hidden = !me.accounts;
+    $("backup-link").hidden = true;
+    return;
+  }
+  Q = `?student=${encodeURIComponent(current.id)}`;
+  for (const id of ["backup-link", "writing-link", "say-link"]) $(id).href = $(id).pathname + Q;
+  $("title").textContent = me.user.role === "legacy" ? "Progress" : `Progress · ${current.name}`;
+  document.title = `Phonomenal · ${current.name}`;
+  data = await getJSON("/api/progress" + Q);
   const counts = { new: 0, due: 0, learning: 0, mastered: 0 };
   for (const w of data.words) counts[w.status]++;
   $("tiles").replaceChildren(...Object.entries(counts).map(([k, v]) => {
@@ -184,7 +264,7 @@ function statTile(label, value) {
 const emptyRow = (cols, text) => row(Object.assign(cell(text, "muted"), { colSpan: cols }));
 
 async function loadEconomy() {
-  const e = await (await fetch("/api/economy")).json();
+  const e = await getJSON("/api/economy" + Q);
   $("eco-tiles").replaceChildren(
     statTile("balance", e.balance), statTile("earned", e.earned_total), statTile("spent", e.spent_total),
     statTile("per practice day", e.avg_per_practice_day), statTile("per week (last 4)", e.avg_per_week_recent),
@@ -202,10 +282,81 @@ async function loadEconomy() {
     row(cell(p.date), cell(p.item), cell(p.price, "num"), cell(p.days_saving, "num"))) : [emptyRow(4, "Nothing bought yet")]));
   $("ach").replaceChildren(...(e.achievements.length ? e.achievements.map((a) =>
     row(cell(fmt(a.ts)), cell(a.name + (a.tier ? ` (${a.tier})` : "")), cell(a.credits, "num"))) : [emptyRow(3, "None yet")]));
-  const w = await (await fetch("/api/export/writing")).text();
+  const w = await (await fetch("/api/export/writing" + Q)).text();
   const n = Math.max(0, w.trim().split("\n").length - 1);
   $("writing-info").textContent = n ? "Writing responses saved. Download them as a spreadsheet:" : "No writing yet.";
 }
+// ---------------------------------------------------------------- accounts
+const option = (value, text) => Object.assign(document.createElement("option"), { value, textContent: text });
+
+function setUpAccounts(me) {
+  $("back-to-practice").hidden = me.user.role !== "legacy";
+  if (me.user.role !== "legacy") $("me-name").textContent = me.user.name;
+  if (me.students.length > (me.user.role === "legacy" ? 1 : 0)) {
+    $("student-pick").replaceChildren(...me.students.map((s) => option(s.id, s.name + (s.demo ? " (demo)" : ""))));
+    $("student-pick").value = me.student || "";
+    $("student-pick").onchange = () => { location.search = `?student=${encodeURIComponent($("student-pick").value)}`; };
+    $("student-picker").hidden = false;
+  }
+  if (!me.is_teacher) return;
+  $("accounts").hidden = false;
+  if (!me.accounts) { $("accounts-legacy").hidden = false; return; }
+  $("accounts-body").hidden = false;
+  $("accounts").open = !me.students.length || location.hash === "#accounts";
+  $("password-who").replaceChildren(option(me.user.id, `Me (${me.user.name})`),
+    ...me.students.map((s) => option(s.id, s.name)));
+  if (me.is_owner) {
+    for (const e of document.querySelectorAll(".owner-only")) e.hidden = false;
+    loadUsers();
+  }
+}
+
+async function loadUsers() {
+  const { users } = await getJSON("/api/admin/users");
+  $("users").replaceChildren(...users.map((u) => row(cell(u.role + (u.demo ? " (demo)" : "")), cell(u.id), cell(u.name),
+    cell(u.role === "student" ? (u.teachers || []).join(", ") || "–" : ""))));
+  const students = users.filter((u) => u.role === "student"), teachers = users.filter((u) => u.role !== "student");
+  $("assign-student").replaceChildren(...students.map((u) => option(u.id, u.name)));
+  $("assign-teacher").replaceChildren(...teachers.map((u) => option(u.id, u.name)));
+  const pick = document.querySelector("#add-student select[name=teacher]");
+  pick.replaceChildren(option("", "No teacher (only you)"), ...teachers.filter((u) => u.role === "teacher").map((u) => option(u.id, u.name)));
+  $("password-who").replaceChildren(...users.map((u) => option(u.id, `${u.name} (${u.id})`)));
+}
+
+async function post(path, body, done) {
+  $("accounts-msg").textContent = "";
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  $("accounts-msg").textContent = r.ok ? done : (d.detail?.[0]?.msg || d.detail || "Something went wrong.");
+  return r.ok;
+}
+const fields = (form) => Object.fromEntries(new FormData(form));
+
+$("add-student").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = fields(e.target);
+  if (await post("/api/admin/students", { ...f, teacher: f.teacher || null }, `Added ${f.name}. They sign in as ${f.username.trim().toLowerCase()}.`)) {
+    location.search = `?student=${encodeURIComponent(f.username.trim().toLowerCase())}`;
+  }
+};
+$("change-password").onsubmit = async (e) => {
+  e.preventDefault();
+  if (await post("/api/admin/password", fields(e.target), "Password changed. Their other devices are signed out.")) e.target.reset();
+};
+$("add-teacher").onsubmit = async (e) => {
+  e.preventDefault();
+  if (await post("/api/admin/teachers", fields(e.target), "Teacher added.")) { e.target.reset(); loadUsers(); }
+};
+$("assign").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = fields(e.target);
+  if (await post("/api/admin/assign", { ...f, add: e.submitter.value === "1" }, "Saved.")) loadUsers();
+};
+$("demo-reset").onsubmit = async (e) => {
+  e.preventDefault();
+  await post("/api/admin/demo/reset", {}, "The demo account starts fresh again.");
+};
+
 const firstPage = () => { page = 0; render(); };
 $("q").oninput = firstPage;
 $("status-filter").onchange = firstPage;

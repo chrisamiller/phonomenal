@@ -9,7 +9,7 @@ let shown = 0;
 async function newChain() {
   button.disabled = true;      // also stops a second press while the chain loads
   try {
-    const r = await fetch("/api/say/chain", { method: "POST" });
+    const r = await fetch("/api/say/chain" + location.search, { method: "POST" });   // ?student= from the progress page
     if (r.status === 401) return void (location.href = "/login?next=/say");
     if (!r.ok) throw new Error(r.statusText);
     chain = (await r.json()).words;

@@ -452,3 +452,6 @@ button.sl-letter:disabled { cursor: default; }
   .rd-stage.long .rd-blip { height: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .rd-stage.sweep::before { animation: none; } }
+
+/* "Signed in as … · Sign out" under the mission */
+.who { margin-top: 28px; text-align: center; font-size: .9rem; }

@@ -161,6 +161,9 @@ class StudentStore:
     def put_docs(self, coll: str, docs: list[dict]) -> None:
         self.base.put_docs(coll, docs, sid=self._sid(coll))
 
+    def delete_docs(self, coll: str, doc_ids: list[str]) -> None:
+        self.base.delete_docs(coll, doc_ids, sid=self._sid(coll))
+
     def records(self, coll: str) -> list[dict]:
         return self.base.records(coll, sid=self.student)
 
@@ -328,6 +331,13 @@ class LocalStore:
                 c[d["id"]] = d
             self._flush()
 
+    def delete_docs(self, coll: str, doc_ids: list[str], sid: str | None = None) -> None:
+        with self._lock:
+            c = self._docs_home(coll, sid).setdefault(coll, {})
+            for i in doc_ids:
+                c.pop(i, None)
+            self._flush()
+
     def records(self, coll: str, sid: str) -> list[dict]:
         with self._lock:
             return [dict(r) for r in self._area(sid).get("logs", {}).get(coll, [])]
@@ -359,6 +369,13 @@ class LocalStore:
         with self._lock:
             self._area(sid)
             self._fresh()["students"][sid] = _check_area(area)
+            self._flush()
+
+    def delete_student(self, sid: str) -> None:
+        """Remove all of one student's data."""
+        with self._lock:
+            self._area(sid)
+            del self._fresh()["students"][sid]
             self._flush()
 
     def where(self) -> str:
@@ -530,6 +547,10 @@ class FirestoreStore(LocalStore):
     def put_docs(self, coll: str, docs: list[dict], sid: str | None = None) -> None:
         self._write(self._docs_name(coll, sid), {d["id"]: d for d in docs})
 
+    def delete_docs(self, coll: str, doc_ids: list[str], sid: str | None = None) -> None:
+        name = self._docs_name(coll, sid)
+        self._write(name, deletes=[i for i in doc_ids if i in self._coll(name)])
+
     def records(self, coll: str, sid: str) -> list[dict]:
         return [dict(r) for r in self._log(self._s(sid, f"log__{coll}"))]
 
@@ -598,8 +619,12 @@ class FirestoreStore(LocalStore):
 
     def replace_student(self, sid: str, area: dict | None) -> None:
         with self._lock:
-            self._empty([n for n in self._collection_names() if n.startswith(self._s(sid, ""))])
+            self.delete_student(sid)
             self._write_student(sid, _check_area(area))
+
+    def delete_student(self, sid: str) -> None:
+        with self._lock:
+            self._empty([n for n in self._collection_names() if n.startswith(self._s(sid, ""))])
 
     def where(self) -> str:
         return f"Firestore project {self.client.project}, database {getattr(self.client, '_database', '(default)')}"
