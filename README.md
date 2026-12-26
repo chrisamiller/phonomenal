@@ -38,11 +38,20 @@ year, and the grown-ups' page has a Sign out link. The cookie is signed with a r
 **Deploying:** `docs/deploy-gcp.md` covers Cloud Run, Cloud Storage and Firestore. The app and every
 command-line tool use `data/db.json` by default, or Firestore with `SPELLING_STORE=firestore`.
 
-**Backups:** the grown-ups' page has an **Export backup** link that downloads everything as one JSON
-file (the same format as `data/db.json`). `restore-backup` loads one back into either store, after
-saving the current data to `data/db.backup-before-restore-….json`.
+**Students:** the word list, audio, writing prompts and word levels are shared. Everything else (word
+progress, the practice-day clock, missions, credits, the aquarium, achievements, game results) is kept
+separately for each student. For now every request is the original student's (the `[auth]` name,
+lower-cased: `lexi`); per-student sign-in comes next. Data from before students existed has to be moved
+once with `migrate-multiuser`. The app won't start until that's done. The command saves a copy first, to
+`data/db.backup-before-multiuser-….json`.
 
-**Testing locally:** `./reset_local_db.sh` starts a fresh day: no mission chosen, nothing done yet today,
+**Backups:** the grown-ups' page has an **Export backup** link that downloads that student's data, plus
+the shared word list, as one JSON file. `export-backup` on the command line saves everything, every
+student included, in the same format as `data/db.json`. `restore-backup` loads either kind back into either
+store. With `--student ID`, it replaces only that student's data. It saves the current data to
+`data/db.backup-before-restore-….json` first.
+
+**Testing locally:** `./reset_local_db.sh [student]` starts a fresh day: no mission chosen, nothing done yet today,
 and 1000 coins. It only changes `data/db.json`, never the live database.
 
 To try it on a phone or Chromebook on the same Wi-Fi, run with `--host 0.0.0.0` and open
@@ -54,19 +63,20 @@ some keyboards still suggest words.
 
 ## Words and audio
 
-Everything lives in `data/`: `data/db.json` (words, progress, review log) and `data/media/` (audio).
+Everything lives in `data/`: `data/db.json` (words, and each student's progress and review log) and `data/media/` (audio).
 
 ```bash
 .venv/bin/python -m app.cli import-anki anki_data/*.apkg   # seed from Anki decks (already done)
 .venv/bin/python -m app.cli add new_words.csv              # add words / sentences
 .venv/bin/python -m app.cli export all_words.csv           # dump the word list
-.venv/bin/python -m app.cli stats
+.venv/bin/python -m app.cli stats [--student ID]
 .venv/bin/python -m app.cli import-prompts prompts.txt     # (re)load writing prompts
 .venv/bin/python -m app.cli build-phonics                  # rebuild sound-splitting data
 .venv/bin/python -m app.cli rank-words --show 100 [--csv ranks.csv]  # difficulty levels for new words
 .venv/bin/python -m app.cli audio-queue                    # clips still needing good audio
-.venv/bin/python -m app.cli export-backup [file.json]      # everything as one JSON file
-.venv/bin/python -m app.cli restore-backup file.json       # replace everything with a backup (asks first)
+.venv/bin/python -m app.cli export-backup [file.json] [--student ID]  # everything (or one student) as one JSON file
+.venv/bin/python -m app.cli restore-backup file.json [--student ID]   # replace everything (or one student) with a backup (asks first)
+.venv/bin/python -m app.cli migrate-multiuser [--student lexi]       # once: move single-user data under a student
 .venv/bin/python -m app.cli generate-audio --engine google  # make them (see below)
 .venv/bin/python -m app.cli prune-media [--delete]         # old clips no word uses
 ```
@@ -168,7 +178,7 @@ app/slicer.py     Word Slicer: word list, sessions, report
 app/radar.py      Word Radar: pairs, levels, sessions, report
 app/scheduler.py  FSRS wrapper, session mixing, mastery
 app/grading.py    answer checking + letter highlighting
-app/store.py      storage: LocalStore (data/db.json) or FirestoreStore; backups (dump/restore)
+app/store.py      storage: LocalStore (data/db.json) or FirestoreStore; shared vs per-student data; backups
 app/anki.py       .apkg reader
 app/auth.py       sign-in (signed cookie)
 app/tts.py        audio generation (macOS `say`)

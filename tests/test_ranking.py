@@ -161,7 +161,7 @@ def test_easy_on_first_sight_is_mastered_for_good(settings):
 def test_master_known_is_quiet(tmp_path, settings, capsys):
     from app import achievements, cli
     from app.store import LocalStore
-    store = LocalStore(tmp_path)
+    store = LocalStore(tmp_path).for_student("lexi")
     store.put_words(list(ranked([1, 1, 1]).values()))
     settings["mastery"]["easy_on_first_sight"] = False       # as before this feature existed
     for wid, ok, choice in [("w0", True, "easy"), ("w1", True, "little_hard"), ("w2", True, "easy"), ("w2", False, None)]:

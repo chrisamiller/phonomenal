@@ -2,24 +2,30 @@
 # Start a fresh day for local testing: no mission chosen, nothing done yet today, 1000 coins.
 # Words, word progress and the aquarium stay as they are.
 #
+#   ./reset_local_db.sh            # the original student (from [auth] in settings.toml)
+#   ./reset_local_db.sh sam        # another student
+#
 # Opens data/db.json on this Mac directly, so it can't reach the live (Firestore) database,
 # whatever SPELLING_STORE is set to.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-.venv/bin/python - <<'PY'
+.venv/bin/python - "${1:-}" <<'PY'
 import sys
 from datetime import timedelta
 
 from app import config, economy, missions
 from app.scheduler import today
-from app.store import LocalStore
+from app.store import MIGRATE, LocalStore
 
 COINS = 1000
 
 if not (config.DATA_DIR / "db.json").exists():
     sys.exit(f"No local data yet: {config.DATA_DIR / 'db.json'}")
-store = LocalStore(config.DATA_DIR)
+base = LocalStore(config.DATA_DIR)
+if base.needs_migration():
+    sys.exit(MIGRATE)
+store = base.for_student(sys.argv[1] or config.default_student())
 day = today().isoformat()
 db = store.dump()
 docs, logs = db.setdefault("docs", {}), db.setdefault("logs", {})

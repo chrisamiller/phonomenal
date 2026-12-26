@@ -14,13 +14,15 @@
   python -m app.cli build-sound-intros           # "The sound is /s/, as in sun" clips for sound match
   python -m app.cli slicer-audio [--make]        # Word Slicer clips still missing (--make: Google TTS)
   python -m app.cli radar-audio [--make]         # Word Radar clips still missing (--make: Google TTS)
-  python -m app.cli export-backup [backup.json]  # everything, as one JSON file
-  python -m app.cli restore-backup backup.json   # replace everything with a backup (asks first)
-  python -m app.cli stats
-  python -m app.cli master-known [--apply]  # quietly master words right (and easy) the first time
+  python -m app.cli export-backup [backup.json] [--student ID]  # everything (or one student), as one JSON file
+  python -m app.cli restore-backup backup.json [--student ID]   # replace everything (or one student) with a backup (asks first)
+  python -m app.cli migrate-multiuser [--student lexi]  # once: move single-user data under a student
+  python -m app.cli stats [--student ID]
+  python -m app.cli master-known [--apply] [--student ID]  # quietly master words right (and easy) the first time
   python -m app.cli rename-tag OLD NEW [--apply]  # rename a tag on every word (update settings.toml too)
 
 Set SPELLING_STORE=firestore to run any of these against Firestore instead of data/db.json.
+--student defaults to the original single user (the sign-in name in settings.toml, e.g. lexi).
 
 Adding words or sentences never generates audio; it just joins the audio queue.
 Until a clip exists, the app falls back to the browser's built-in voice.
@@ -37,9 +39,9 @@ from pathlib import Path
 
 from . import phonics, radar, ranking, slicer, tts, writing
 from .anki import read_apkg, slug
-from .config import DATA_DIR, load_settings
+from .config import DATA_DIR, default_student, load_settings
 from .scheduler import current_day, new_meta, status, today, utcnow
-from .store import LocalStore, check_dump, describe, open_store
+from .store import MIGRATE, LocalStore, StudentStore, check_dump, describe, open_store
 
 
 def word_id(word: str) -> str:
@@ -258,28 +260,60 @@ def rank_words(store: LocalStore, show: int, csv_out: Path | None) -> None:
         print(f"wrote {csv_out}")
 
 
-def export_backup(store: LocalStore, out: Path | None) -> Path:
-    out = out or Path(f"spelling-backup-{today().isoformat()}.json")
-    dump = store.dump()
+def export_backup(store: LocalStore, out: Path | None, student: str | None = None) -> Path:
+    """Everything (or with `student`, just that student's data and the shared words) as one JSON file."""
+    out = out or Path(f"spelling-backup-{student + '-' if student else ''}{today().isoformat()}.json")
+    dump = (store.for_student(student) if student else store).dump()
     out.write_text(json.dumps(dump, ensure_ascii=False))
-    print(f"wrote {out}: {describe(check_dump(dump))}")
+    print(f"wrote {out}: {describe(dump)}")
     return out
 
 
-def restore_backup(store: LocalStore, path: Path, yes: bool) -> None:
-    """Replace everything in the store with a backup, after saving what's there now."""
-    dump = check_dump(json.loads(path.read_text()))
-    current = check_dump(store.dump())
-    print(f"Restore into: {store.where()}")
-    print(f"  now:    {describe(current)}")
-    print(f"  backup: {describe(dump)}")
-    if not yes and input("Replace everything with the backup? Type 'restore' to continue: ").strip() != "restore":
-        sys.exit("cancelled; nothing changed")
-    safety = store.data_dir / f"db.backup-before-restore-{utcnow().strftime('%Y%m%d-%H%M%S')}.json"
-    safety.write_text(json.dumps(current, ensure_ascii=False))
+def _save_safety_copy(store: LocalStore, why: str) -> Path:
+    safety = store.data_dir / f"db.backup-before-{why}-{utcnow().strftime('%Y%m%d-%H%M%S')}.json"
+    safety.write_text(json.dumps(store.raw_dump(), ensure_ascii=False))
     print(f"saved the current data to {safety} first")
-    store.load_dump(dump)
-    print(f"restored: {describe(check_dump(store.dump()))}")
+    return safety
+
+
+def restore_backup(store: LocalStore, path: Path, yes: bool, student: str | None = None) -> None:
+    """Replace everything in the store with a backup, after saving what's there now.
+
+    With `student`, replace only that student's data (words and other students are left alone). The backup
+    can be one student's backup (from the progress page), possibly someone else's, or a full one containing them.
+    """
+    raw = json.loads(path.read_text())
+    target = store.for_student(student) if student else store
+    dump = check_dump(raw, student)
+    if student and student not in dump["students"]:
+        sys.exit(f"the backup has nothing for {student!r} (students in it: {', '.join(dump['students']) or 'none'})")
+    print(f"Restore into: {target.where()}")
+    print(f"  now:    {describe(target.dump())}")
+    print(f"  backup: {describe(dump)}" + (f" (only {student} is restored)" if student else ""))
+    prompt = f"Replace {student}'s data" if student else "Replace everything"
+    if not yes and input(f"{prompt} with the backup? Type 'restore' to continue: ").strip() != "restore":
+        sys.exit("cancelled; nothing changed")
+    _save_safety_copy(store, "restore")
+    if student:
+        store.replace_student(student, dump["students"][student])
+    else:
+        store.load_dump(dump)
+    print(f"restored: {describe(target.dump())}")
+
+
+def migrate_multiuser(store: LocalStore, student: str, yes: bool) -> None:
+    """Move data from before there were separate students under one student (words etc. stay shared)."""
+    if not store.needs_migration():
+        print(f"Nothing to move: {store.where()} already keeps students separately "
+              f"(students: {', '.join(store.students()) or 'none yet'})")
+        return
+    print(f"Move the existing progress, credits, aquarium, missions... in {store.where()} to student {student!r}")
+    print(f"  now: {describe(check_dump(store.raw_dump(), student))}")
+    if not yes and input("Type 'move' to continue: ").strip() != "move":
+        sys.exit("cancelled; nothing changed")
+    _save_safety_copy(store, "multiuser")
+    store.migrate(student)
+    print(f"done: {describe(store.dump())}")
 
 
 def rename_tag(store: LocalStore, old: str, new: str, apply: bool) -> None:
@@ -295,7 +329,7 @@ def rename_tag(store: LocalStore, old: str, new: str, apply: bool) -> None:
         print(f"renamed to '{new}'")
 
 
-def master_known(store: LocalStore, apply: bool) -> None:
+def master_known(store: StudentStore, apply: bool) -> None:
     """Mark words that were right on their very first answer and rated easy as mastered, after the fact.
 
     Quiet: no credits, and they don't count toward achievements. Words missed since then are left alone.
@@ -344,8 +378,9 @@ def export_csv(store: LocalStore, path: Path) -> None:
     print(f"wrote {path}")
 
 
-def stats(store: LocalStore) -> None:
+def stats(store: StudentStore) -> None:
     words, progress = store.all_words(), store.all_progress()
+    print(f"student {store.student} (students with data: {', '.join(store.base.students())})")
     meta = store.get_meta() or new_meta()
     now = current_day(meta, today())
     print(f"{len(words)} words; practice day {meta['practice_day']} (last practised {meta['last_practice_date'] or 'never'})")
@@ -395,19 +430,31 @@ def main(argv=None) -> None:
     p = sub.add_parser("rank-words")
     p.add_argument("--show", type=int, default=100, help="print this many words in introduction order")
     p.add_argument("--csv", type=Path, help="write every word's level, score and features")
-    sub.add_parser("stats")
-    sub.add_parser("master-known").add_argument("--apply", action="store_true")
+    student = argparse.ArgumentParser(add_help=False)
+    student.add_argument("--student", help="student id (default: the original single user, from [auth] in settings.toml)")
+    sub.add_parser("stats", parents=[student])
+    sub.add_parser("master-known", parents=[student]).add_argument("--apply", action="store_true")
     p = sub.add_parser("rename-tag")
     p.add_argument("old")
     p.add_argument("new")
     p.add_argument("--apply", action="store_true")
-    sub.add_parser("export-backup").add_argument("out", type=Path, nargs="?")
+    p = sub.add_parser("export-backup")
+    p.add_argument("out", type=Path, nargs="?")
+    p.add_argument("--student", help="only this student's data (and the shared words)")
     p = sub.add_parser("restore-backup")
     p.add_argument("file", type=Path)
+    p.add_argument("--student", help="replace only this student's data")
+    p.add_argument("--yes", action="store_true", help="don't ask for confirmation")
+    p = sub.add_parser("migrate-multiuser")
+    p.add_argument("--student", help="who the existing data belongs to (default: the sign-in name, e.g. lexi)")
     p.add_argument("--yes", action="store_true", help="don't ask for confirmation")
     args = ap.parse_args(argv)
 
     store = open_store()
+    if args.cmd in ("stats", "master-known") and store.needs_migration():
+        sys.exit(MIGRATE)
+    if args.cmd in ("stats", "master-known", "migrate-multiuser"):
+        args.student = args.student or default_student()
     if args.cmd == "import-anki":
         import_anki(store, args.files)
     elif args.cmd == "add":
@@ -422,13 +469,15 @@ def main(argv=None) -> None:
     elif args.cmd == "remove-words":
         remove_words(store, args.words)
     elif args.cmd == "master-known":
-        master_known(store, args.apply)
+        master_known(store.for_student(args.student), args.apply)
     elif args.cmd == "rename-tag":
         rename_tag(store, args.old, args.new, args.apply)
     elif args.cmd == "export-backup":
-        export_backup(store, args.out)
+        export_backup(store, args.out, args.student)
     elif args.cmd == "restore-backup":
-        restore_backup(store, args.file, args.yes)
+        restore_backup(store, args.file, args.yes, args.student)
+    elif args.cmd == "migrate-multiuser":
+        migrate_multiuser(store, args.student, args.yes)
     elif args.cmd == "build-phonics":
         print(phonics.build(store))
     elif args.cmd == "build-sound-intros":
@@ -448,7 +497,7 @@ def main(argv=None) -> None:
     elif args.cmd == "prune-media":
         prune_media(store, args.delete)
     else:
-        stats(store)
+        stats(store.for_student(args.student))
 
 
 if __name__ == "__main__":

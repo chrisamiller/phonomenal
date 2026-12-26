@@ -1,6 +1,7 @@
 import asyncio
 import re
 import uuid
+from contextvars import ContextVar
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
@@ -9,11 +10,29 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, radar, scheduler, slicer, writing
-from .config import DATA_DIR, ROOT, load_settings
+from .config import DATA_DIR, ROOT, default_student, load_settings
 from .grading import grade
-from .store import open_store
+from .store import MIGRATE, open_store
 
-store = open_store()
+base_store = open_store()   # shared data (words, prompts, ranking, media) and every student's data
+if base_store.needs_migration():
+    raise SystemExit(MIGRATE)
+
+# The student this request is for. Every request is the default student's for now; per-user sign-in will set it.
+_student: ContextVar[str | None] = ContextVar("student", default=None)
+
+
+def current_student() -> str:
+    return _student.get() or default_student()
+
+
+class _CurrentStudentStore:
+    """`store` below: the current request's student's view of base_store, so each feature sees only their data."""
+    def __getattr__(self, name):
+        return getattr(base_store.for_student(current_student()), name)
+
+
+store = _CurrentStudentStore()
 app = FastAPI(title="Phonomenal")
 STATIC = ROOT / "static"
 
@@ -601,7 +620,7 @@ def _levels_report(words: dict, progress: dict, day: int) -> dict:
 
 @app.get("/api/backup")
 def backup():
-    """Everything in the database as one JSON file (the same format as data/db.json)."""
+    """This student's data (and the shared word list) as one JSON file; restore with `restore-backup --student`."""
     import json
     name = f"spelling-backup-{scheduler.today().isoformat()}.json"
     return Response(json.dumps(store.dump(), ensure_ascii=False), media_type="application/json",
@@ -618,7 +637,7 @@ def economy_report():
             "missions": missions.completed(store)[-30:]}
 
 
-app.mount("/media", StaticFiles(directory=store.media_dir), name="media")
+app.mount("/media", StaticFiles(directory=base_store.media_dir), name="media")
 # check_dir=False: the clips aren't in git, so a fresh checkout can still start (sound match just stays silent).
 app.mount("/phonics-sounds", StaticFiles(directory=match.CLIPS_DIR, check_dir=False), name="phonics-sounds")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -633,6 +652,15 @@ async def revalidate_app_files(request, call_next):
     if path.startswith("/static/") or path in PAGES:
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+@app.middleware("http")
+async def use_student(request, call_next):
+    token = _student.set(default_student(load_settings()))
+    try:
+        return await call_next(request)
+    finally:
+        _student.reset(token)
 
 
 @app.middleware("http")

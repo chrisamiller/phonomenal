@@ -243,6 +243,22 @@ gcloud run deploy spelling --image $IMAGE:v2
 `settings.toml`, `shop.toml` and `achievements.toml` are inside the image, so editing them also
 needs a new build and deploy.
 
+**Moving to separate students (once).** Since multi-user support was added, each student's data lives in
+collections starting with `s__<student>__`. A new image refuses to start on Firestore data from before
+that change, and Cloud Run then keeps serving the old revision. To switch over, pick a time when nobody is
+practising. Move the data, then deploy straight away:
+
+```bash
+SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID .venv/bin/python -m app.cli export-backup before-multiuser.json
+SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID .venv/bin/python -m app.cli migrate-multiuser   # type 'move'
+./deploy.sh
+```
+
+Between the move and the deploy, the old revision sees an empty account (no progress or credits), so
+don't let anyone practise in that gap. If you need to undo it, run `restore-backup before-multiuser.json`.
+That puts the data back under the student, so it's ready for the new code. After the move, rolling back
+to a revision from before multi-user support would show that same empty account.
+
 **Add words:** run the usual tools against Firestore, then upload the new audio:
 
 ```bash
@@ -270,14 +286,16 @@ gcloud run services update-traffic spelling --to-revisions=REVISION_NAME=100
 gcloud firestore backups list --location=$FS_LOCATION
 ```
 
-**Copies on your Mac:** the grown-ups' page has an **Export backup** link. It downloads everything
-as one JSON file (`spelling-backup-YYYY-MM-DD.json`), in the same format as `data/db.json`. Grab one
+**Copies on your Mac:** the grown-ups' page has an **Export backup** link. It downloads that student's
+data and the shared word list as one JSON file (`spelling-backup-YYYY-MM-DD.json`).
+`export-backup` on the command line saves everything, every student included, in the same format as `data/db.json`. Grab one
 every week or two and keep them somewhere safe. The same file works locally, too:
 `.venv/bin/python -m app.cli export-backup`.
 
 **Restore from a file on your Mac** (into Firestore, or into the local `data/db.json` if you leave
 out the first line). It shows what's there now and what's in the file, asks you to type `restore`,
-and saves the current data to `db.backup-before-restore-….json` in the local data folder first:
+and saves the current data to `db.backup-before-restore-….json` in the local data folder first.
+Add `--student lexi` to replace only that student's data:
 
 ```bash
 export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
