@@ -44,6 +44,10 @@
     .tip button, .controls-form button { font-size: .9rem; padding: 6px 14px; border-radius: 8px; }
     .controls-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; flex-direction: row; }
     .controls-form .wide { grid-column: span 2; }
+    #custom-add { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    #custom-add textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+    #custom-per { font: inherit; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+    .link-btn { font-size: .85rem; padding: 2px 10px; border-radius: 6px; }
     .controls-form .buttons { grid-column: 1 / -1; }
     #student-picker { flex-direction: row; font-weight: 600; }
   </style>
@@ -142,6 +146,19 @@
         <span class="row buttons"><button>Save</button><button type="button" id="c-reset">Back to the defaults</button></span>
       </form>
       <p class="msg" id="controls-msg" role="status"></p>
+    </div>
+
+    <div id="custom" hidden>
+      <h2>Their own words</h2>
+      <p class="muted">Words picked just for them. Up to <select id="custom-per"></select> of these come into each session,
+        whatever their level, until they've all been started. New words use the device's voice until audio is made for them.</p>
+      <form id="custom-add">
+        <textarea name="text" rows="5" placeholder="Paste a list: one word per line. Add a sentence after a comma if you like:&#10;bridge, We walked over the bridge.&#10;because"></textarea>
+        <button>Add words</button>
+      </form>
+      <p class="msg" id="custom-msg" role="status"></p>
+      <div class="scroll"><table><thead><tr><th>Word</th><th>Sentence</th><th class="num">Level</th><th>Status</th><th>Audio</th><th></th></tr></thead>
+        <tbody id="custom-rows"></tbody></table></div>
     </div>
 
     <h2>In-person drills</h2>
@@ -286,7 +303,7 @@ async function getJSON(path) {
   drawLevels(data.ranking);
   render();
   loadEconomy();
-  if (me.is_teacher) loadDifficulty();
+  if (me.is_teacher) { loadDifficulty(); loadCustom(); }
 })();
 
 function drawLevels(r) {
@@ -489,6 +506,53 @@ $("controls").onsubmit = (e) => {
   saveControls(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, +v])), "Saved.");
 };
 $("c-reset").onclick = () => saveControls({ level: null, size: null, new: null, extras: null }, "Back to the defaults.");
+
+// ---------------------------------------------------------------- their own words
+function drawCustom(c) {
+  $("custom").hidden = false;
+  $("custom-per").replaceChildren(...Array.from({ length: c.max_per_session + 1 }, (_, n) => option(n, n)));
+  $("custom-per").value = c.per_session;
+  $("custom-rows").replaceChildren(...(c.words.length ? c.words.map((w) => {
+    const b = Object.assign(document.createElement("button"), { textContent: "Remove", className: "link-btn", type: "button" });
+    b.onclick = () => customPost("/api/admin/custom-words/remove", { ids: [w.id] }, `Took ${w.word} off the list.`);
+    const td = document.createElement("td"); td.append(b);
+    return row(cell(w.word), cell(w.sentence, "muted"), cell(w.level, "num"), cell(w.status),
+      cell(w.audio ? "✓" : "device voice", w.audio ? "" : "muted"), td);
+  }) : [emptyRow(6, "No words of their own yet.")]));
+}
+
+async function loadCustom() {
+  const r = await fetch("/api/admin/custom-words" + Q);
+  if (r.ok) drawCustom(await r.json());
+}
+
+async function customPost(path, body, done) {
+  $("custom-msg").textContent = "";
+  const r = await fetch(path + Q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("custom-msg").textContent = d.detail || "Something went wrong."; return null; }
+  drawCustom(d);
+  $("custom-msg").textContent = done;
+  return d;
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+$("custom-add").onsubmit = async (e) => {
+  e.preventDefault();
+  const d = await customPost("/api/admin/custom-words", { text: e.target.text.value }, "");
+  if (!d) return;
+  const parts = [`Added ${plural(d.added.length, "word", "words")}.`];
+  if (d.new_to_word_list.length) parts.push(`New to the word list: ${d.new_to_word_list.join(", ")}.`);
+  if (d.already.length) parts.push(`Already on the list: ${d.already.join(", ")}.`);
+  if (d.skipped.length) parts.push(`Skipped: ${d.skipped.map((s) => `"${s.line}" (${s.why})`).join("; ")}.`);
+  $("custom-msg").textContent = parts.join(" ");
+  if (!d.skipped.length) e.target.reset();
+};
+$("custom-per").onchange = async () => {
+  const r = await fetch("/api/admin/difficulty" + Q, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ changes: { custom: +$("custom-per").value } }) });
+  $("custom-msg").textContent = r.ok ? "Saved. It applies from the next session." : "Couldn't save that.";
+};
 
 const firstPage = () => { page = 0; render(); };
 $("q").oninput = firstPage;

@@ -6,6 +6,7 @@ for that student:
   size      [session] size: words in a spelling session
   new       [session] max_new_per_session (and max_new_per_day, which keeps its ratio to it)
   extras    [mission] min_extras = max_extras: activities picked alongside spelling
+  custom    [ranking] priority_per_session: words from the student's own list (app/custom_words.py) per session
 Anything not set uses settings.toml.
 
 Recommendations look at first-try spelling answers over the last few practice days ([recommendations] in
@@ -17,7 +18,8 @@ from collections import defaultdict
 from . import scheduler
 
 PROFILE, DOC = "profile", "difficulty"
-CONTROLS = ("level", "size", "new", "extras")
+CONTROLS = ("level", "size", "new", "extras", "custom")
+MAX_CUSTOM = 5
 SIZES = (5, 10, 15, 20, 25, 30)
 MAX_NEW = 10
 GRADES = {0: "K", 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th"}
@@ -34,7 +36,8 @@ def get(store) -> dict:
 def defaults(settings: dict) -> dict:
     """The controls' values from settings.toml."""
     return {"level": settings["ranking"].get("start_level", 1), "size": settings["session"]["size"],
-            "new": settings["session"]["max_new_per_session"], "extras": settings["mission"]["max_extras"]}
+            "new": settings["session"]["max_new_per_session"], "extras": settings["mission"]["max_extras"],
+            "custom": settings["ranking"].get("priority_per_session", 1)}
 
 
 def current(store, settings: dict) -> dict:
@@ -60,6 +63,8 @@ def apply(settings: dict, controls: dict) -> dict:
         s["session"]["max_new_per_day"] = round(controls["new"] * ratio)
     if "extras" in controls:
         s["mission"]["min_extras"] = s["mission"]["max_extras"] = controls["extras"]
+    if "custom" in controls:
+        s["ranking"]["priority_per_session"] = controls["custom"]
     return s
 
 
@@ -87,7 +92,7 @@ def check(changes: dict, settings: dict) -> dict:
 
 def limits(settings: dict) -> dict:
     return {"level": (1, settings["ranking"].get("levels", 10)), "size": (SIZES[0], SIZES[-1]),
-            "new": (0, MAX_NEW), "extras": (1, len(settings["mission"]["extras"]))}
+            "new": (0, MAX_NEW), "extras": (1, len(settings["mission"]["extras"])), "custom": (0, MAX_CUSTOM)}
 
 
 def save(store, changes: dict, settings: dict) -> dict:

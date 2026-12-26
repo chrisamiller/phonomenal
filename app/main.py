@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, chains, difficulty, economy, match, missions, phonics, radar, scheduler, slicer, users, writing
+from . import achievements, aquarium, auth, chains, custom_words, difficulty, economy, match, missions, phonics, radar, scheduler, slicer, users, writing
 from .config import DATA_DIR, ROOT, default_student, load_settings
 from .grading import grade
 from .store import MIGRATE, open_store
@@ -70,8 +70,8 @@ def _word(word_id: str) -> dict:
 
 
 def _settings() -> dict:
-    """settings.toml, with the current student's difficulty controls applied."""
-    return difficulty.student_settings(store, load_settings())
+    """settings.toml, with the current student's difficulty controls and own word list applied."""
+    return custom_words.apply(difficulty.student_settings(store, load_settings()), store)
 
 
 def _meta() -> dict:
@@ -809,6 +809,37 @@ def set_difficulty(c: Controls):
     except ValueError as e:
         _bad(e)
     return get_difficulty()
+
+
+@app.get("/api/admin/custom-words")
+def get_custom_words():
+    """The student's own word list, with how each word is going."""
+    return {"words": custom_words.listing(store), "per_session": difficulty.current(store, load_settings())["custom"],
+            "max_per_session": difficulty.MAX_CUSTOM}
+
+
+class Paste(BaseModel):
+    text: str
+
+
+@app.post("/api/admin/custom-words")
+def add_custom_words(p: Paste, request: Request):
+    """Add a pasted list of words (one per line, optionally "word, sentence") to the student's list."""
+    try:
+        report = custom_words.add(store, p.text, load_settings(), by=_me(request)["id"])
+    except ValueError as e:
+        _bad(e)
+    return {**report, **get_custom_words()}
+
+
+class WordIds(BaseModel):
+    ids: list[str]
+
+
+@app.post("/api/admin/custom-words/remove")
+def remove_custom_words(w: WordIds):
+    custom_words.remove(store, w.ids)
+    return get_custom_words()
 
 
 @app.get("/api/admin/users")

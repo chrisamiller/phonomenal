@@ -44,16 +44,7 @@ from .anki import read_apkg, slug
 from .config import DATA_DIR, default_student, load_settings
 from .scheduler import current_day, default_timezone, new_meta, status, today, utcnow
 from .store import MIGRATE, LocalStore, StudentStore, check_dump, describe, open_store
-
-
-def word_id(word: str) -> str:
-    # Case matters for some words ("May" the month vs "may").
-    return ("cap-" if word[:1].isupper() else "") + slug(word)
-
-
-def new_word(word: str, tags: list[str]) -> dict:
-    return {"id": word_id(word), "word": word, "sentence": "", "audio": None, "audio_source": None,
-            "sentence_audio": None, "sentence_audio_source": None, "tags": tags, "added": utcnow().isoformat()}
+from .words import new_word, word_id
 
 
 def import_anki(store: LocalStore, paths: list[Path]) -> None:

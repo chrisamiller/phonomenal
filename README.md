@@ -56,6 +56,13 @@ first tries. Missing a lot suggests making it easier, and getting nearly everyth
 it harder, each with an Apply button (see `[recommendations]` in `settings.toml`). The demo starts at about
 3rd grade (`[demo] grade`).
 
+**Their own words:** on the grown-ups' page, a teacher can paste a list of words for a student, one per
+line, optionally followed by a sentence after a comma. Up to a set number of them (default 1, changeable
+there) come into each session, whatever their level. Words already in the word list are just added to the
+student's list. New ones join the word list marked private, so they only come up for students who have them
+on their list. Existing sentences are never replaced. New words use the device's voice until
+`generate-audio` makes clips for them; they're already in its queue.
+
 **Time zones:** "today" (the mission, the weekly goal, credits per day, when the practice day moves on)
 follows the student's time zone. That's their own if one is set, otherwise their teacher's, otherwise
 `[time] timezone` in `settings.toml` (America/Chicago). Set them under **Accounts** on the grown-ups'

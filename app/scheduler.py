@@ -177,7 +177,13 @@ def _ranked(w: dict) -> bool:
 
 
 def _priority(w: dict, r: dict) -> bool:
-    return bool(set(w.get("tags", [])) & set(r.get("priority_tags", [])))
+    """A word to bring in ahead of its level: tagged with a priority tag, or on the student's own list."""
+    return w["id"] in r.get("priority_words", ()) or bool(set(w.get("tags", [])) & set(r.get("priority_tags", [])))
+
+
+def _private(w: dict, r: dict) -> bool:
+    """Added by a teacher for particular students: only introduced to students who have it on their list."""
+    return bool(w.get("private")) and w["id"] not in r.get("priority_words", ())
 
 
 def _skipped(w: dict, r: dict) -> bool:
@@ -192,7 +198,7 @@ def pace(words: dict, progress: dict, settings: dict, day: int) -> dict:
               and day - p["last_review_day"] < r["pace_window_days"] and not p.get("retired")]
     accuracy = sum(p["streak"] > 0 for p in recent) / len(recent) if recent else None
     pending = [w["rank"]["level"] for wid, w in words.items()
-               if wid not in progress and _ranked(w) and not _priority(w, r) and not _skipped(w, r)]
+               if wid not in progress and _ranked(w) and not _priority(w, r) and not _private(w, r) and not _skipped(w, r)]
     level = min(pending) if pending else None
     prev = [progress[wid] for wid, w in words.items()
             if wid in progress and level and level - 1 >= r.get("start_level", 1)
@@ -215,6 +221,7 @@ def pace(words: dict, progress: dict, settings: dict, day: int) -> dict:
 def new_queue(new: list, words: dict, progress: dict, settings: dict, day: int, info: dict) -> list:
     """New words in introduction order for this session (see app/ranking.py and [ranking] settings)."""
     r = settings["ranking"]
+    new = [w for w in new if not _private(words[w], r)]
     ranked = sorted((w for w in new if _ranked(words[w])), key=lambda w: words[w]["rank"]["order"])
     unranked = by_tags([w for w in new if not _ranked(words[w])], words, settings["session"])
     prio = [w for w in ranked if _priority(words[w], r)]
