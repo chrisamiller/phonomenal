@@ -16,7 +16,7 @@ import hashlib
 import hmac
 import secrets
 
-from . import economy, scheduler
+from . import difficulty, economy, scheduler
 from .config import default_student, load_settings
 from .scheduler import utcnow
 from .store import STUDENT_ID
@@ -208,7 +208,7 @@ def remove(store, uid: str) -> None:
 # ---------------------------------------------------------------- the demo student
 
 def demo_settings(settings: dict) -> dict:
-    return {"username": "demo", "coins": 300, **settings.get("demo", {})}
+    return {"username": "demo", "coins": 300, "grade": 3, **settings.get("demo", {})}
 
 
 def create_demo(store, password: str, settings: dict | None = None) -> dict:
@@ -218,10 +218,13 @@ def create_demo(store, password: str, settings: dict | None = None) -> dict:
 
 
 def reset_demo(store, user: dict, settings: dict | None = None) -> dict:
-    """Start the demo student fresh: no progress, and the starting coins."""
-    cfg = demo_settings(settings or load_settings())
+    """Start the demo student fresh: no progress, the starting coins, and new words at about the demo's grade."""
+    settings = settings or load_settings()
+    cfg = demo_settings(settings)
     student = store.for_student(user["id"])
     student.load_dump({"words": {}})
+    if cfg.get("grade") is not None:
+        difficulty.save(student, difficulty.from_setup(store.all_words(), settings, grade=cfg["grade"]), settings)
     if cfg["coins"]:
         economy.award(student, "demo_start", cfg["coins"], "demo account")
     user = {**user, "reset_on": scheduler.today().isoformat()}

@@ -173,3 +173,11 @@ timezone = "America/Chicago"
 # The shared demo student (`python -m app.cli user demo`). It starts fresh each day on its first use.
 username = "demo"
 coins = 300         # credits it starts with
+grade = 3           # new words start at about this school grade (0 = K)
+
+[recommendations]
+# Suggestions on the grown-ups' page, from first-try spelling answers over the last few practice days.
+window_days = 7          # practice days looked at
+min_answers = 30         # fewer answers than this: too early to say
+struggling_below = 0.7   # share right on the first try below this: suggest making it easier
+coasting_at = 0.95       # this share or more: suggest making it harder

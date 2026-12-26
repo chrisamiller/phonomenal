@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import achievements, aquarium, auth, chains, economy, match, missions, phonics, radar, scheduler, slicer, users, writing
+from . import achievements, aquarium, auth, chains, difficulty, economy, match, missions, phonics, radar, scheduler, slicer, users, writing
 from .config import DATA_DIR, ROOT, default_student, load_settings
 from .grading import grade
 from .store import MIGRATE, open_store
@@ -67,6 +67,11 @@ def _word(word_id: str) -> dict:
     if not w:
         raise HTTPException(404, "unknown word")
     return w
+
+
+def _settings() -> dict:
+    """settings.toml, with the current student's difficulty controls applied."""
+    return difficulty.student_settings(store, load_settings())
 
 
 def _meta() -> dict:
@@ -141,7 +146,7 @@ def balance():
 
 @app.get("/api/home")
 def home():
-    settings = load_settings()
+    settings = _settings()
     m = missions.get_today(store)
     extras = settings["mission"]["extras"]
     return {
@@ -166,7 +171,7 @@ class Choose(BaseModel):
 @app.post("/api/mission/choose")
 def mission_choose(c: Choose):
     try:
-        return missions.choose(store, load_settings(), c.extras)
+        return missions.choose(store, _settings(), c.extras)
     except ValueError as e:
         _bad(e)
 
@@ -180,7 +185,7 @@ def activity_done(d: Done):
     """Spelling reports completion here; writing and splitting complete via their own endpoints."""
     if d.activity != "spelling":
         raise HTTPException(400, "only spelling completes this way")
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("spelling")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "spelling"), settings)}
 
@@ -204,7 +209,7 @@ def get_status():
 
 @app.post("/api/session")
 def new_session():
-    settings = load_settings()
+    settings = _settings()
     meta = scheduler.advance_day(_meta(), scheduler.today(), settings)
     store.put_meta(meta)
     day = meta["practice_day"]
@@ -239,7 +244,7 @@ def _review(word_id: str, old: dict | None, p: dict, typed: str, correct: bool, 
 
 @app.post("/api/answer")
 def answer(a: Answer):
-    settings = load_settings()
+    settings = _settings()
     w = _word(a.id)
     result = grade(a.typed, w["word"], settings["grading"]["strict_case"])
     result["recorded"] = False
@@ -254,7 +259,7 @@ def answer(a: Answer):
 
 @app.post("/api/rate")
 def rate(r: Rate):
-    settings = load_settings()
+    settings = _settings()
     w = _word(r.id)
     if not grade(r.typed, w["word"], settings["grading"]["strict_case"])["correct"]:
         raise HTTPException(400, "answer was not correct")
@@ -278,7 +283,7 @@ def rate(r: Rate):
 
 @app.get("/api/writing/today")
 def writing_today():
-    settings = load_settings()
+    settings = _settings()
     p = writing.todays_prompt(store, settings)
     if not p:
         raise HTTPException(404, "no prompts loaded")
@@ -294,7 +299,7 @@ class Writing(BaseModel):
 
 @app.post("/api/writing/submit")
 def writing_submit(wr: Writing):
-    settings = load_settings()
+    settings = _settings()
     p = writing.todays_prompt(store, settings)
     cfg = settings["writing"]
     text = wr.text.strip()
@@ -316,7 +321,7 @@ def export_writing():
 
 @app.post("/api/split/session")
 def split_session():
-    settings = load_settings()
+    settings = _settings()
     words = phonics.pick_session(store, settings["split"]["words_per_session"])
     return {"session": uuid.uuid4().hex[:10], "words": words}
 
@@ -346,7 +351,7 @@ def split_answer(a: SplitAnswer):
 
 @app.post("/api/split/finish")
 def split_finish():
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("split")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "split"), settings)}
 
@@ -355,7 +360,7 @@ def split_finish():
 
 @app.post("/api/match/session")
 def match_session():
-    cfg = load_settings()["match"]
+    cfg = _settings()["match"]
     sess = match.new_session(store, cfg["rounds_per_session"], cfg["cards_per_round"])
     return match.public(sess, lambda f: f"/phonics-sounds/{f}")
 
@@ -376,7 +381,7 @@ def match_answer(a: MatchAnswer):
 
 @app.post("/api/match/finish")
 def match_finish():
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("match")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "match"), settings)}
 
@@ -391,7 +396,7 @@ def say_chain():
 
 @app.post("/api/change/session")
 def change_session():
-    sess = chains.new_session(store, "change", load_settings()["change"]["chains_per_session"])
+    sess = chains.new_session(store, "change", _settings()["change"]["chains_per_session"])
     audio = {w["word"]: store.media_url(w["audio"]) for w in store.all_words().values() if w["audio"]}
     return {"session": sess["session"],
             "chains": [[{"word": w, "audio_url": audio.get(w)} for w in c] for c in sess["chains"]]}
@@ -415,7 +420,7 @@ def change_answer(a: ChangeAnswer):
 
 @app.post("/api/change/finish")
 def change_finish():
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("change")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "change"), settings)}
 
@@ -424,7 +429,7 @@ def change_finish():
 
 @app.post("/api/slicer/session")
 def slicer_session():
-    sess = slicer.new_session(store, load_settings()["slicer"])
+    sess = slicer.new_session(store, _settings()["slicer"])
     clips = slicer.clips(store, sess["items"])
     return {"session": sess["session"],
             "items": [{**w, "audio_url": store.media_url(clips.get(w["word"]))} for w in sess["items"]],
@@ -450,7 +455,7 @@ def slicer_said(a: SlicerSaid):
 
 @app.post("/api/slicer/finish")
 def slicer_finish():
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("slicer")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "slicer"), settings)}
 
@@ -459,7 +464,7 @@ def slicer_finish():
 
 @app.post("/api/radar/session")
 def radar_session():
-    return radar.new_session(store, load_settings())
+    return radar.new_session(store, _settings())
 
 
 class RadarAnswer(BaseModel):
@@ -480,7 +485,7 @@ def radar_answer(a: RadarAnswer):
 
 @app.post("/api/radar/finish")
 def radar_finish():
-    settings = load_settings()
+    settings = _settings()
     _clear_saved("radar")
     return {"awards": _with_achievements(missions.complete_activity(store, settings, "radar"), settings),
             "tiers": radar.tiers(store.records(radar.RESULTS), settings)}
@@ -504,7 +509,7 @@ def aquarium_buy(b: Buy):
         aquarium.buy(store, b.item)
     except ValueError as e:
         _bad(e)
-    return {**aquarium.view(store), "awards": achievements.check(store, load_settings())}
+    return {**aquarium.view(store), "awards": achievements.check(store, _settings())}
 
 
 class Layout(BaseModel):
@@ -515,7 +520,7 @@ class Layout(BaseModel):
 def aquarium_layout(l: Layout):
     if aquarium.save_layout(store, l.positions):
         _bump("rearrangements")
-    return {"awards": achievements.check(store, load_settings())}
+    return {"awards": achievements.check(store, _settings())}
 
 
 class Use(BaseModel):
@@ -554,7 +559,7 @@ def aquarium_place(i: ItemRef):
             _bump("tank_swaps")
     except ValueError as e:
         _bad(e)
-    return {**aquarium.view(store), "awards": achievements.check(store, load_settings())}
+    return {**aquarium.view(store), "awards": achievements.check(store, _settings())}
 
 
 class Archive(BaseModel):
@@ -567,14 +572,14 @@ def aquarium_archive(a: Archive):
         aquarium.archive(store, a.name)
     except ValueError as e:
         _bad(e)
-    return {**aquarium.view(store), "awards": achievements.check(store, load_settings())}
+    return {**aquarium.view(store), "awards": achievements.check(store, _settings())}
 
 
 @app.post("/api/fish-whisperer")
 def fish_whisperer():
     _bump("fish_whisperer", 1)
     _bump("fish_whisperer_day", scheduler.today().isoformat())   # it can be earned once a day
-    return {"awards": achievements.check(store, load_settings())}
+    return {"awards": achievements.check(store, _settings())}
 
 
 # ---------------------------------------------------------------- grown-ups
@@ -601,11 +606,11 @@ def progress_report():
     recent = [{**r, "word": words[r["id"]]["word"] if r["id"] in words else r["id"]} for r in reviews[-50:][::-1]]
     return {"words": rows, "recent": recent, "practice_day": meta["practice_day"],
             "last_practice_date": meta["last_practice_date"], "slicer": slicer.report(store),
-            "radar": radar.report(store, load_settings()), **_levels_report(words, progress, day)}
+            "radar": radar.report(store, _settings()), **_levels_report(words, progress, day)}
 
 
 def _levels_report(words: dict, progress: dict, day: int) -> dict:
-    settings = load_settings()
+    settings = _settings()
     if settings["ranking"]["mode"] != "level":
         return {"ranking": None}
     info = scheduler.pace(words, progress, settings, day)
@@ -676,11 +681,20 @@ def me(request: Request):
             "default_timezone": scheduler.default_timezone()}
 
 
+class Setup(BaseModel):
+    """The new-student questions."""
+    grade: int | None = None     # 0 (K) to 5
+    size: int | None = None      # words a day
+    extras: int | None = None    # activities a day besides spelling
+    tz: str | None = None        # their time zone (empty: their teacher's, or the default)
+
+
 class NewAccount(BaseModel):
     name: str
     username: str
     password: str
     teacher: str | None = None   # the owner can put a new student with a teacher
+    setup: Setup | None = None
 
 
 @app.post("/api/admin/students")
@@ -695,10 +709,18 @@ def add_student(a: NewAccount, request: Request):
     for t in teachers:
         if not ((t2 := users.get(base_store, t)) and t2["role"] in ("teacher", "owner")):
             raise HTTPException(400, f"No teacher called {t}.")
+    settings, setup = load_settings(), a.setup or Setup()
     try:
+        controls = difficulty.from_setup(base_store.all_words(), settings, setup.grade, setup.size, setup.extras)
+        if setup.tz:
+            scheduler.check_timezone(setup.tz)
         s = users.create(base_store, a.username, a.name, "student", a.password, teachers=teachers)
     except ValueError as e:
         _bad(e)
+    if setup.tz:
+        s = users.set_timezone(base_store, s["id"], setup.tz)
+    if controls:
+        difficulty.save(base_store.for_student(s["id"]), controls, settings)
     return {"student": users.public(s)}
 
 
@@ -758,6 +780,35 @@ def set_timezone(z: TimeZone, request: Request):
     except ValueError as e:
         _bad(e)
     return {"user": users.public(changed)}
+
+
+@app.get("/api/admin/difficulty")
+def get_difficulty():
+    """The student's difficulty controls (with what they'd be by default), and recommendations."""
+    settings, words = load_settings(), store.all_words()
+    labels = difficulty.level_labels(words, settings)
+    lim = difficulty.limits(settings)
+    return {"controls": difficulty.current(store, settings), "own": difficulty.get(store),
+            "defaults": difficulty.defaults(settings),
+            "limits": {k: list(v) for k, v in lim.items()}, "sizes": list(difficulty.SIZES),
+            "levels": [{"level": lv, "label": labels.get(lv, "")} for lv in range(lim["level"][0], lim["level"][1] + 1)],
+            "grades": [{"grade": g, "name": n, "level": difficulty.level_for_grade(words, settings, g)}
+                       for g, n in difficulty.GRADES.items()],
+            "recommendations": difficulty.recommend(store, _settings(), words)}
+
+
+class Controls(BaseModel):
+    changes: dict
+
+
+@app.post("/api/admin/difficulty")
+def set_difficulty(c: Controls):
+    """Change the student's controls (a value of null: back to settings.toml)."""
+    try:
+        difficulty.save(store, c.changes, load_settings())
+    except ValueError as e:
+        _bad(e)
+    return get_difficulty()
 
 
 @app.get("/api/admin/users")

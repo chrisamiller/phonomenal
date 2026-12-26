@@ -33,6 +33,18 @@
     .accounts h3 { margin: 14px 0 0; font-size: 1rem; }
     .accounts button { font-size: .9rem; padding: 6px 14px; border-radius: 8px; }
     .msg { min-height: 1.2em; margin: 4px 0; }
+    .setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; margin: 8px 0; }
+    .setup label, .controls-form label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+    .setup input, .setup select, .controls-form select, .controls-form input { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, var(--card)); color: var(--ink); }
+    .card { background: var(--card); border-radius: 12px; padding: 12px 14px; }
+    .card.struggling { border-left: 4px solid #e0a040; }
+    .card.coasting { border-left: 4px solid var(--primary); }
+    .tips { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .tip { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+    .tip button, .controls-form button { font-size: .9rem; padding: 6px 14px; border-radius: 8px; }
+    .controls-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; flex-direction: row; }
+    .controls-form .wide { grid-column: span 2; }
+    .controls-form .buttons { grid-column: 1 / -1; }
     #student-picker { flex-direction: row; font-weight: 600; }
   </style>
 </head>
@@ -52,13 +64,22 @@
         <code>python -m app.cli user add NAME --role owner</code></p>
       <div id="accounts-body" hidden>
         <h3>Add a student</h3>
-        <form id="add-student">
-          <input name="name" placeholder="Name (shown to them)" required>
-          <input name="username" placeholder="User name (e.g. sam)" required autocapitalize="none" spellcheck="false">
-          <input name="password" placeholder="Password" required>
-          <select name="teacher" class="owner-only" hidden><option value="">No teacher (only you)</option></select>
-          <button>Add</button>
+        <form id="add-student" class="setup">
+          <label>Name (shown to them)<input name="name" required></label>
+          <label>User name, for signing in<input name="username" placeholder="e.g. sam" required autocapitalize="none" spellcheck="false"></label>
+          <label>Password<input name="password" required></label>
+          <label>What grade are they in?
+            <select name="grade"><option value="0">Kindergarten</option><option value="1">1st</option><option value="2" selected>2nd</option>
+              <option value="3">3rd</option><option value="4">4th</option><option value="5">5th or above</option></select></label>
+          <label>Spelling words a day
+            <select name="size"><option>10</option><option selected>15</option><option>20</option><option>25</option></select></label>
+          <label>Other activities a day
+            <select name="extras"><option>1</option><option selected>2</option><option>3</option></select></label>
+          <label>Time zone (blank: yours)<input name="tz" list="zones" autocapitalize="none" spellcheck="false"></label>
+          <label class="owner-only" hidden>Teacher<select name="teacher"><option value="">No teacher (only you)</option></select></label>
+          <span><button>Add student</button></span>
         </form>
+        <p class="muted">The grade sets where new words start; you can fine-tune it under Difficulty once they've practised.</p>
         <h3>Change a password</h3>
         <form id="change-password">
           <select name="username" id="password-who"></select>
@@ -109,6 +130,19 @@
     <div id="report">
     <p class="muted" id="clock"></p>
     <div class="stats" id="tiles"></div>
+
+    <div id="difficulty" hidden>
+      <h2>Difficulty</h2>
+      <div class="card" id="rec"><b id="rec-msg"></b><span class="muted" id="rec-auto"></span><div class="tips" id="rec-tips"></div></div>
+      <form class="controls-form" id="controls">
+        <label class="wide">New words start at<select name="level" id="c-level"></select></label>
+        <label>Words per session<select name="size" id="c-size"></select></label>
+        <label>New words per session<select name="new" id="c-new"></select></label>
+        <label>Other activities a day<select name="extras" id="c-extras"></select></label>
+        <span class="row buttons"><button>Save</button><button type="button" id="c-reset">Back to the defaults</button></span>
+      </form>
+      <p class="msg" id="controls-msg" role="status"></p>
+    </div>
 
     <h2>In-person drills</h2>
     <p class="row"><a class="btn" href="/say" id="say-link">🗣️ Say it out loud</a><span class="muted">Word chains to read together. No credits.</span></p>
@@ -252,6 +286,7 @@ async function getJSON(path) {
   drawLevels(data.ranking);
   render();
   loadEconomy();
+  if (me.is_teacher) loadDifficulty();
 })();
 
 function drawLevels(r) {
@@ -373,7 +408,9 @@ function showZone() {
 $("add-student").onsubmit = async (e) => {
   e.preventDefault();
   const f = fields(e.target);
-  if (await post("/api/admin/students", { ...f, teacher: f.teacher || null }, `Added ${f.name}. They sign in as ${f.username.trim().toLowerCase()}.`)) {
+  const setup = { grade: +f.grade, size: +f.size, extras: +f.extras, tz: f.tz.trim() || null };
+  const body = { name: f.name, username: f.username, password: f.password, teacher: f.teacher || null, setup };
+  if (await post("/api/admin/students", body, `Added ${f.name}. They sign in as ${f.username.trim().toLowerCase()}.`)) {
     location.search = `?student=${encodeURIComponent(f.username.trim().toLowerCase())}`;
   }
 };
@@ -401,6 +438,57 @@ $("demo-reset").onsubmit = async (e) => {
   e.preventDefault();
   await post("/api/admin/demo/reset", {}, "The demo account starts fresh again.");
 };
+
+// ---------------------------------------------------------------- difficulty
+function drawDifficulty(d) {
+  $("difficulty").hidden = false;
+  const r = d.recommendations;
+  $("rec").className = `card ${r.state}`;
+  $("rec-msg").textContent = r.message;
+  const pace = data?.ranking?.pace?.reason;
+  $("rec-auto").textContent = pace ? ` The app is already slowing new words down on its own: ${pace}` : "";
+  $("rec-tips").replaceChildren(...r.suggestions.map((t) => {
+    const b = Object.assign(document.createElement("button"), { textContent: "Apply" });
+    b.onclick = () => saveControls(t.change, "Changed.");
+    const text = document.createElement("span");
+    text.append(Object.assign(document.createElement("b"), { textContent: t.label }), " ",
+      Object.assign(document.createElement("span"), { className: "muted", textContent: t.why }));
+    const div = document.createElement("div"); div.className = "tip"; div.append(text, b); return div;
+  }));
+  const mark = (k, v) => (v === d.defaults[k] ? " (default)" : "");
+  const fill = (id, k, values, label) => {
+    $(id).replaceChildren(...values.map((v) => option(v, label(v) + mark(k, v))));
+    $(id).value = d.controls[k];
+  };
+  const range = (k) => Array.from({ length: d.limits[k][1] - d.limits[k][0] + 1 }, (_, i) => d.limits[k][0] + i);
+  fill("c-level", "level", d.levels.map((l) => l.level),
+    (v) => `Level ${v}` + ((d.levels.find((l) => l.level === v) || {}).label ? ` · ${d.levels.find((l) => l.level === v).label}` : ""));
+  fill("c-size", "size", d.sizes, (v) => `${v} words`);
+  fill("c-new", "new", range("new"), (v) => (v ? `${v}` : "none"));
+  fill("c-extras", "extras", range("extras"), (v) => `${v}`);
+}
+
+async function loadDifficulty() {
+  const r = await fetch("/api/admin/difficulty" + Q);
+  if (r.ok) drawDifficulty(await r.json());
+}
+
+async function saveControls(changes, done) {
+  $("controls-msg").textContent = "";
+  const r = await fetch("/api/admin/difficulty" + Q, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ changes }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("controls-msg").textContent = d.detail || "Something went wrong."; return; }
+  drawDifficulty(d);
+  $("controls-msg").textContent = `${done} It applies from the next session.`;
+}
+
+$("controls").onsubmit = (e) => {
+  e.preventDefault();
+  const f = fields(e.target);
+  saveControls(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, +v])), "Saved.");
+};
+$("c-reset").onclick = () => saveControls({ level: null, size: null, new: null, extras: null }, "Back to the defaults.");
 
 const firstPage = () => { page = 0; render(); };
 $("q").oninput = firstPage;

@@ -47,6 +47,15 @@ Accounts are made on the command line, or on the grown-ups' page under **Account
 .venv/bin/python -m app.cli user list
 ```
 
+**Difficulty:** adding a student asks a few questions: their grade, spelling words a day, other activities
+a day, and time zone. The grade picks where new words start, at the level whose words are closest to that
+grade. On the grown-ups' page, **Difficulty** has four controls for each student: the starting level,
+words per session, new words per session, and activities a day. They override `settings.toml` for that
+student only, and "Back to the defaults" clears them. It also shows how the last 7 practice days went, on
+first tries. Missing a lot suggests making it easier, and getting nearly everything right suggests making
+it harder, each with an Apply button (see `[recommendations]` in `settings.toml`). The demo starts at about
+3rd grade (`[demo] grade`).
+
 **Time zones:** "today" (the mission, the weekly goal, credits per day, when the practice day moves on)
 follows the student's time zone. That's their own if one is set, otherwise their teacher's, otherwise
 `[time] timezone` in `settings.toml` (America/Chicago). Set them under **Accounts** on the grown-ups'
