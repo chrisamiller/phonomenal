@@ -17,7 +17,7 @@
   python -m app.cli export-backup [backup.json] [--student ID]  # everything (or one student), as one JSON file
   python -m app.cli restore-backup backup.json [--student ID]   # replace everything (or one student) with a backup (asks first)
   python -m app.cli migrate-multiuser [--student lexi]  # once: move single-user data under a student
-  python -m app.cli user list | add NAME --role owner|teacher|student [--teacher T] | password NAME | role NAME teacher|owner
+  python -m app.cli user list | add NAME --role owner|teacher|student [--teacher T] | password NAME | role NAME teacher|owner | tz NAME [ZONE]
                     | assign STUDENT TEACHER [--remove] | remove NAME [--delete-data] | demo   # accounts
   python -m app.cli stats [--student ID]
   python -m app.cli master-known [--apply] [--student ID]  # quietly master words right (and easy) the first time
@@ -42,7 +42,7 @@ from pathlib import Path
 from . import phonics, radar, ranking, slicer, tts, writing
 from .anki import read_apkg, slug
 from .config import DATA_DIR, default_student, load_settings
-from .scheduler import current_day, new_meta, status, today, utcnow
+from .scheduler import current_day, default_timezone, new_meta, status, today, utcnow
 from .store import MIGRATE, LocalStore, StudentStore, check_dump, describe, open_store
 
 
@@ -354,6 +354,12 @@ def user_command(store: LocalStore, args) -> None:
         elif args.action == "role":
             u = users.set_role(store, args.username, args.role)
             print(f"{u['id']} is now {u['role']}")
+        elif args.action == "tz":
+            zone = None if args.zone in (None, "default") else args.zone
+            u = users.set_timezone(store, args.username, zone)
+            tz, source = users.timezone_for(store, u["id"]) if u["role"] == "student" else (u.get("tz"), "")
+            print(f"{u['id']}: {tz or 'the default (' + default_timezone() + ')'}"
+                  + (f" (from {source})" if source and source != "student" else ""))
         elif args.action == "assign":
             s = users.assign(store, args.student, args.teacher, add=not args.remove)
             print(f"{s['id']}'s teachers: {', '.join(s['teachers']) or 'none'}")
@@ -530,6 +536,9 @@ def main(argv=None) -> None:
     q = users_sub.add_parser("role", help="switch an account between teacher and owner")
     q.add_argument("username")
     q.add_argument("role", choices=["teacher", "owner"])
+    q = users_sub.add_parser("tz", help="set an account's time zone (a teacher's is the default for their students)")
+    q.add_argument("username")
+    q.add_argument("zone", nargs="?", help="e.g. America/New_York; leave out (or 'default') to go back to the usual one")
     q = users_sub.add_parser("assign")
     q.add_argument("student")
     q.add_argument("teacher")

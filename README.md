@@ -47,6 +47,11 @@ Accounts are made on the command line, or on the grown-ups' page under **Account
 .venv/bin/python -m app.cli user list
 ```
 
+**Time zones:** "today" (the mission, the weekly goal, credits per day, when the practice day moves on)
+follows the student's time zone. That's their own if one is set, otherwise their teacher's, otherwise
+`[time] timezone` in `settings.toml` (America/Chicago). Set them under **Accounts** on the grown-ups'
+page, or with `python -m app.cli user tz NAME America/New_York` (leave out the zone to go back to the usual one).
+
 Until the first account exists, the original single sign-in still works. That's the name in `[auth]` in
 `settings.toml` ("Lexi", not case-sensitive) with the password from `SPELLING_PASSWORD`, and it can use
 every page. Creating the owner account turns it off. People stay signed in on a device for a year.

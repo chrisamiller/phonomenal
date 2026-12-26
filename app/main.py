@@ -573,7 +573,7 @@ def aquarium_archive(a: Archive):
 @app.post("/api/fish-whisperer")
 def fish_whisperer():
     _bump("fish_whisperer", 1)
-    _bump("fish_whisperer_day", datetime.now().astimezone().date().isoformat())   # it can be earned once a day
+    _bump("fish_whisperer_day", scheduler.today().isoformat())   # it can be earned once a day
     return {"awards": achievements.check(store, load_settings())}
 
 
@@ -670,7 +670,10 @@ def me(request: Request):
     return {"user": users.public(user), "is_teacher": users.is_teacher(user), "is_owner": users.is_owner(user),
             "accounts": users.any_accounts(base_store),
             "students": [users.public(s) for s in users.students_for(base_store, user)],
-            "student": sid if isinstance(sid, str) else None}
+            "student": sid if isinstance(sid, str) else None,
+            # The time zone the student's days follow, and where it comes from (student, teacher <id>, default).
+            "timezone": dict(zip(("tz", "source"), users.timezone_for(base_store, sid if isinstance(sid, str) else None))),
+            "default_timezone": scheduler.default_timezone()}
 
 
 class NewAccount(BaseModel):
@@ -733,6 +736,28 @@ def change_password(n: NewPassword, request: Request):
     if changed["id"] == user["id"]:   # other devices are signed out, but not this one
         _set_cookie(resp, request, changed)
     return resp
+
+
+class TimeZone(BaseModel):
+    username: str
+    tz: str | None = None   # empty: back to the usual one (their teacher's, or the default)
+
+
+@app.post("/api/admin/timezone")
+def set_timezone(z: TimeZone, request: Request):
+    """Your own time zone (for teachers: the default for your students), a student's, or (the owner) anyone's."""
+    user = _me(request)
+    _need_accounts()
+    target = users.get(base_store, z.username)
+    allowed = target and (users.is_owner(user) or target["id"] == user["id"]
+                          or (target["role"] == "student" and users.can_see(base_store, user, target["id"])))
+    if not allowed:
+        raise HTTPException(403, "You can change your own time zone and your students'.")
+    try:
+        changed = users.set_timezone(base_store, target["id"], z.tz)
+    except ValueError as e:
+        _bad(e)
+    return {"user": users.public(changed)}
 
 
 @app.get("/api/admin/users")
@@ -802,8 +827,7 @@ def _area(path: str) -> str:
 def _signed_in_user(request: Request, settings: dict) -> dict | None:
     if not auth.enabled():
         return users.legacy_user(settings)
-    user = auth.user_from_cookie(base_store, settings, request.cookies.get(auth.COOKIE))
-    return user and users.reset_demo_if_new_day(base_store, user)
+    return auth.user_from_cookie(base_store, settings, request.cookies.get(auth.COOKIE))
 
 
 def _student_for(user: dict, area: str, asked: str | None) -> str | None:
@@ -815,6 +839,10 @@ def _student_for(user: dict, area: str, asked: str | None) -> str | None:
             raise HTTPException(403, "That student isn't one of yours.")
         return asked
     return visible[0]["id"] if visible else None
+
+
+def _timezone(sid: str | None, settings: dict) -> str | None:
+    return users.timezone_for(base_store, sid, settings)[0] if users.any_accounts(base_store) else None
 
 
 def _not_here(path: str, home: str):
@@ -845,12 +873,17 @@ async def require_sign_in(request, call_next):
         sid = await run_in_threadpool(_student_for, user, area, request.query_params.get("student"))
     except HTTPException as e:
         return JSONResponse({"detail": e.detail}, status_code=e.status_code)
-    request.state.user = user
-    token = _student.set(sid)
+    # "Today" follows the student's time zone (for a teacher, the student they're looking at).
+    tz = await run_in_threadpool(_timezone, sid, settings)
+    tz_token, token = scheduler.use_timezone(tz), _student.set(sid)
     try:
+        if user.get("demo"):
+            user = await run_in_threadpool(users.reset_demo_if_new_day, base_store, user)
+        request.state.user = user
         return await call_next(request)
     finally:
         _student.reset(token)
+        scheduler.reset_timezone(tz_token)
 
 
 class Login(BaseModel):

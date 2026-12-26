@@ -163,6 +163,12 @@ down_at = 0.5              # this share or less moves down
 username = "Lexi"
 password = ""
 
+[time]
+# Days (missions, weekly goals, credits per day, when the practice day moves on) follow this time zone,
+# unless a student has their own, or their teacher does (set on the progress page under Accounts, or
+# `python -m app.cli user tz NAME ZONE`).
+timezone = "America/Chicago"
+
 [demo]
 # The shared demo student (`python -m app.cli user demo`). It starts fresh each day on its first use.
 username = "demo"

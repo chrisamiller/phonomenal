@@ -4,7 +4,8 @@ Stored in the shared "users" docs collection, one document per account, keyed by
   {id, name (shown in the app), role: "student" | "teacher" | "owner", password (scrypt hash),
    sv (session version: bumped when the password changes, which signs out every device),
    teachers (students only: ids of the teachers who can see them), demo (the shared demo student),
-   created, reset_on (demo only: the day it was last reset)}
+   created, reset_on (demo only: the day it was last reset),
+   tz (optional time zone, e.g. "America/Chicago": a student's own, or a teacher's default for their students)}
 
 A student's data is kept under the same id (store.for_student(user id)).
 
@@ -96,7 +97,7 @@ def can_see(store, user: dict, sid: str) -> bool:
 
 def public(user: dict) -> dict:
     """What the browser may know about an account."""
-    return {k: user[k] for k in ("id", "name", "role", "demo", "teachers", "created") if k in user}
+    return {k: user[k] for k in ("id", "name", "role", "demo", "teachers", "created", "tz") if k in user}
 
 
 # ---------------------------------------------------------------- changes
@@ -162,6 +163,30 @@ def set_role(store, uid: str, role: str) -> dict:
     user["role"] = role
     store.put_docs(USERS, [user])
     return user
+
+
+def set_timezone(store, uid: str, tz: str | None) -> dict:
+    """Set an account's time zone, or with None/"" go back to the usual one (their teacher's, or the default)."""
+    user = get(store, uid)
+    if not user:
+        raise ValueError(f"No account called {uid}.")
+    if tz:
+        user["tz"] = scheduler.check_timezone(tz.strip())
+    else:
+        user.pop("tz", None)
+    store.put_docs(USERS, [user])
+    return user
+
+
+def timezone_for(store, sid: str | None, settings: dict | None = None) -> tuple[str, str]:
+    """The time zone a student's days follow, and where it comes from ("student", "teacher <id>" or "default")."""
+    student = get(store, sid) if sid else None
+    if student and student.get("tz"):
+        return student["tz"], "student"
+    for t in (student or {}).get("teachers", []):
+        if (teacher := get(store, t)) and teacher.get("tz"):
+            return teacher["tz"], f"teacher {teacher['id']}"
+    return scheduler.default_timezone(settings), "default"
 
 
 def remove(store, uid: str) -> None:

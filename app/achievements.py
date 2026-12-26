@@ -11,7 +11,7 @@ import tomllib
 from collections import defaultdict
 from datetime import date, datetime
 
-from . import economy, missions
+from . import economy, missions, scheduler
 from .config import ROOT
 
 EARNED = "achievements"
@@ -34,7 +34,7 @@ def load() -> list[dict]:
 
 
 def _local(ts: str) -> datetime:
-    return datetime.fromisoformat(ts).astimezone()
+    return datetime.fromisoformat(ts).astimezone(scheduler.local_tz())
 
 
 def compute_stats(store, settings: dict) -> dict:
@@ -153,7 +153,7 @@ def compute_stats(store, settings: dict) -> dict:
     s["max_balance"] = peak
     s["rearrangements"] = counters.get("rearrangements", 0)
     s["fish_whisperer"] = counters.get("fish_whisperer", 0)
-    s["fish_whisperer_today"] = int(counters.get("fish_whisperer_day") == datetime.now().astimezone().date().isoformat())
+    s["fish_whisperer_today"] = int(counters.get("fish_whisperer_day") == scheduler.today().isoformat())
     s["tank_swaps"] = counters.get("tank_swaps", 0)
     return dict(s)
 
@@ -221,7 +221,7 @@ def _legacy(a: dict, earned: dict) -> dict[int, dict]:
 
 
 def _earned_today(awards: list[dict]) -> bool:
-    return any(_local(e["ts"]).date() == datetime.now().date() for e in awards)
+    return any(_local(e["ts"]).date() == scheduler.today() for e in awards)
 
 
 def check(store, settings: dict) -> list[dict]:
@@ -240,7 +240,7 @@ def check(store, settings: dict) -> list[dict]:
                 for k in range(times + 1, total + 1):
                     new.append({"id": f"{a['id']}#{k}", "achievement": a["id"], "tier": None, "times": k,
                                 "name": a["name"], "description": a["description"], "credits": a.get("credits", 0),
-                                "ts": datetime.now().astimezone().isoformat()})
+                                "ts": scheduler.local_now().isoformat()})
                 continue
             tiers = _thresholds(a["rule"])
             before = _legacy(a, earned)
@@ -251,7 +251,7 @@ def check(store, settings: dict) -> list[dict]:
                 credits = a.get("credits", 0)
                 new.append({"id": key, "achievement": a["id"], "tier": t if len(tiers) > 1 else None,
                             "name": a["name"], "description": a["description"], "credits": credits,
-                            "ts": datetime.now().astimezone().isoformat()})
+                            "ts": scheduler.local_now().isoformat()})
         if not new:
             break
         store.put_docs(EARNED, new)

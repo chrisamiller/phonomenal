@@ -65,9 +65,25 @@
           <input name="password" placeholder="New password" required>
           <button>Change</button>
         </form>
+        <h3>Time zone</h3>
+        <p class="muted">"Today" (missions, the weekly goal, credits per day) follows the student's time zone.
+          A teacher's time zone is the default for their students.</p>
+        <form id="set-timezone">
+          <select name="username" id="tz-who"></select>
+          <input name="tz" id="tz-zone" list="zones" placeholder="America/Chicago" autocapitalize="none" spellcheck="false">
+          <datalist id="zones">
+            <option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option>
+            <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option>
+            <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option>
+            <option value="Pacific/Honolulu">Hawaii</option><option value="Europe/London">UK</option>
+            <option value="Europe/Paris">Central Europe</option><option value="Asia/Tokyo">Japan</option>
+            <option value="Australia/Sydney">Sydney</option>
+          </datalist>
+          <button name="mode" value="set">Save</button><button name="mode" value="clear">Use the usual one</button>
+        </form>
         <div class="owner-only" hidden>
           <h3>Everyone</h3>
-          <div class="scroll"><table><thead><tr><th>Role</th><th>User name</th><th>Name</th><th>Teachers</th></tr></thead><tbody id="users"></tbody></table></div>
+          <div class="scroll"><table><thead><tr><th>Role</th><th>User name</th><th>Name</th><th>Teachers</th><th>Time zone</th></tr></thead><tbody id="users"></tbody></table></div>
           <h3>Add a teacher</h3>
           <form id="add-teacher">
             <input name="name" placeholder="Name" required>
@@ -161,6 +177,7 @@
 const $ = (id) => document.getElementById(id);
 // The student being looked at, carried on every request and link as ?student=<id>.
 let Q = "";
+let TZ = {};    // the time zone the student's days follow: {tz, source}
 const PAGE_SIZE = 50;
 let data = null, sortKey = "difficulty", sortDir = -1, page = 0;
 const fmt = (iso) => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
@@ -197,6 +214,7 @@ async function getJSON(path) {
 
 (async () => {
   const me = await getJSON("/api/me" + location.search);
+  TZ = me.timezone;
   setUpAccounts(me);
   const current = me.students.find((s) => s.id === me.student);
   if (!current) {
@@ -227,9 +245,10 @@ async function getJSON(path) {
     cell(r.answered ? `${Math.round((100 * r.right) / r.answered)}%` : "–", "num"))));
   $("radar-misses").replaceChildren(...(data.radar.misses.length ? data.radar.misses.map((r) => row(
     cell(fmt(r.ts)), cell(r.word), cell(r.foil), cell(r.tag))) : [emptyRow(4, "None yet")]));
-  $("clock").textContent = data.last_practice_date
+  const tz = TZ.source === "student" ? TZ.tz : `${TZ.tz} (${TZ.source === "default" ? "the default" : `from ${TZ.source}`})`;
+  $("clock").textContent = (data.last_practice_date
     ? `Practice day ${data.practice_day} · last practised ${data.last_practice_date}. Schedules count practice days only; days off don't count.`
-    : "No practice yet.";
+    : "No practice yet.") + ` Days follow ${tz}.`;
   drawLevels(data.ranking);
   render();
   loadEconomy();
@@ -307,6 +326,11 @@ function setUpAccounts(me) {
   $("accounts").open = !me.students.length || location.hash === "#accounts";
   $("password-who").replaceChildren(option(me.user.id, `Me (${me.user.name})`),
     ...me.students.map((s) => option(s.id, s.name)));
+  ACCOUNTS = [me.user, ...me.students];
+  $("tz-who").replaceChildren(...ACCOUNTS.map((u) => option(u.id, u.id === me.user.id ? `Me (${u.name})` : u.name)));
+  $("tz-who").value = me.student || me.user.id;
+  $("tz-who").onchange = showZone;
+  showZone();
   if (me.is_owner) {
     for (const e of document.querySelectorAll(".owner-only")) e.hidden = false;
     loadUsers();
@@ -316,7 +340,12 @@ function setUpAccounts(me) {
 async function loadUsers() {
   const { users } = await getJSON("/api/admin/users");
   $("users").replaceChildren(...users.map((u) => row(cell(u.role + (u.demo ? " (demo)" : "")), cell(u.id), cell(u.name),
-    cell(u.role === "student" ? (u.teachers || []).join(", ") || "–" : ""))));
+    cell(u.role === "student" ? (u.teachers || []).join(", ") || "–" : ""), cell(u.tz || "–"))));
+  const who = $("tz-who").value;
+  ACCOUNTS = users;
+  $("tz-who").replaceChildren(...users.map((u) => option(u.id, `${u.name} (${u.id})`)));
+  $("tz-who").value = who;
+  showZone();
   const students = users.filter((u) => u.role === "student"), teachers = users.filter((u) => u.role !== "student");
   $("assign-student").replaceChildren(...students.map((u) => option(u.id, u.name)));
   $("assign-teacher").replaceChildren(...teachers.map((u) => option(u.id, u.name)));
@@ -333,6 +362,13 @@ async function post(path, body, done) {
   return r.ok;
 }
 const fields = (form) => Object.fromEntries(new FormData(form));
+let ACCOUNTS = [];
+// Fill in the chosen account's own time zone (empty: it uses the usual one).
+function showZone() {
+  const u = ACCOUNTS.find((a) => a.id === $("tz-who").value);
+  $("tz-zone").value = u?.tz || "";
+  $("tz-zone").placeholder = u?.tz ? "" : "the usual one";
+}
 
 $("add-student").onsubmit = async (e) => {
   e.preventDefault();
@@ -353,6 +389,13 @@ $("assign").onsubmit = async (e) => {
   e.preventDefault();
   const f = fields(e.target);
   if (await post("/api/admin/assign", { ...f, add: e.submitter.value === "1" }, "Saved.")) loadUsers();
+};
+$("set-timezone").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = fields(e.target), clear = e.submitter.value === "clear";
+  const r = await post("/api/admin/timezone", { username: f.username, tz: clear ? null : f.tz.trim() },
+    clear ? "Back to the usual time zone." : `Time zone set to ${f.tz.trim()}.`);
+  if (r) setTimeout(() => location.reload(), 600);
 };
 $("demo-reset").onsubmit = async (e) => {
   e.preventDefault();

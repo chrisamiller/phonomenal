@@ -7,9 +7,13 @@ sees a synthetic clock (EPOCH + practice_day days), so "come back in 6 days" mea
 """
 import random
 from collections import defaultdict
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import fsrs
+
+from .config import load_settings
 
 CHOICES = ("easy", "little_hard", "guessed")
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -307,5 +311,42 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# ---------------------------------------------------------------- local time
+# "Today" (missions, weekly goals, credits per day, the practice-day clock...) is the student's date in their
+# time zone. The sign-in middleware sets it for each request; outside a request it's the default from settings.
+DEFAULT_TIMEZONE = "America/Chicago"
+_timezone: ContextVar[str | None] = ContextVar("timezone", default=None)
+
+
+def default_timezone(settings: dict | None = None) -> str:
+    return (settings or load_settings()).get("time", {}).get("timezone") or DEFAULT_TIMEZONE
+
+
+def check_timezone(name: str) -> str:
+    """A time zone name like "America/Chicago" (raises ValueError if there's no such zone)."""
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        raise ValueError(f"Unknown time zone: {name!r} (use a name like America/Chicago)")
+    return name
+
+
+def use_timezone(name: str | None):
+    """Use this time zone for "today" until reset (returns a token for _timezone.reset)."""
+    return _timezone.set(name)
+
+
+def reset_timezone(token) -> None:
+    _timezone.reset(token)
+
+
+def local_tz() -> ZoneInfo:
+    return ZoneInfo(_timezone.get() or default_timezone())
+
+
+def local_now() -> datetime:
+    return datetime.now(local_tz())
+
+
 def today() -> date:
-    return datetime.now().astimezone().date()
+    return local_now().date()
