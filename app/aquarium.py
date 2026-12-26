@@ -10,6 +10,7 @@ from .scheduler import today, utcnow
 
 PROJECTS = "projects"
 SEEN = "seen"          # which shop items were there when she last looked
+INVENTORY = "inventory"  # fish and decorations taken out of the tank; shared by all her tanks
 SHOP = ROOT / "shop.toml"
 
 
@@ -55,18 +56,29 @@ def capacity(store) -> int:
     return t["big_capacity"] if "big-tank" in owned_upgrades(store) else t["capacity"]
 
 
+def inventory(store) -> list[dict]:
+    doc = store.get_doc(INVENTORY, "items")
+    return doc["items"] if doc else []
+
+
+def _save_inventory(store, items: list[dict]) -> None:
+    store.put_docs(INVENTORY, [{"id": "items", "items": items}])
+
+
 def view(store) -> dict:
     p = active(store)
     items = catalog()
     upgrades = owned_upgrades(store)
+    stored = inventory(store)
     for it in items.values():
         it["limited"] = "until" in it and on_sale(it)
         it["owned"] = it["id"] in upgrades if it["category"] == "tank" else \
-            sum(1 for x in p["items"] if x["item"] == it["id"])
+            sum(1 for x in p["items"] + stored if x["item"] == it["id"])
     archived = sorted((x for x in store.docs(PROJECTS).values() if x["status"] == "archived"),
                       key=lambda x: x["archived_at"])
     return {"project": p, "capacity": capacity(store), "balance": economy.balance(store),
-            "gallery": archived,
+            "gallery": archived, "inventory": stored,
+            "names": {i: it["name"] for i, it in items.items()},   # incl. items no longer for sale
             # An upgrade she owns stays listed after its sale ends, so she can still switch to it.
             "shop": [it for it in items.values() if on_sale(it) or (it["category"] == "tank" and it["owned"])]}
 
@@ -101,12 +113,41 @@ def buy(store, item_id: str, rng=random) -> dict:
         p["upgrades"].append(item_id)
         _apply(p, item_id)
     else:
-        swims = item["category"] == "fish"
-        p["items"].append({"uid": uuid.uuid4().hex[:8], "item": item_id,
-                           "x": round(rng.uniform(10, 85), 1),
-                           "y": round(rng.uniform(15, 60), 1) if swims else 0})
+        p["items"].append({"uid": uuid.uuid4().hex[:8], "item": item_id, **_drop_spot(item_id, rng)})
     store.put_docs(PROJECTS, [p])
     return p
+
+
+def _drop_spot(item_id: str, rng=random) -> dict:
+    swims = catalog().get(item_id, {}).get("category") == "fish"
+    return {"x": round(rng.uniform(10, 85), 1), "y": round(rng.uniform(15, 60), 1) if swims else 0}
+
+
+def stash(store, uid: str) -> dict:
+    """Take a fish or decoration out of the tank and keep it in the inventory."""
+    p = active(store)
+    it = next((x for x in p["items"] if x["uid"] == uid), None)
+    if not it:
+        raise ValueError("that isn't in the tank")
+    p["items"].remove(it)
+    store.put_docs(PROJECTS, [p])
+    _save_inventory(store, inventory(store) + [{"uid": it["uid"], "item": it["item"], "from": p["id"]}])
+    return p
+
+
+def place(store, uid: str, rng=random) -> dict:
+    """Put something from the inventory back into the tank. `swapped`: it came out of a different tank."""
+    stored = inventory(store)
+    it = next((x for x in stored if x["uid"] == uid), None)
+    if not it:
+        raise ValueError("that isn't in your inventory")
+    p = active(store)
+    if len(p["items"]) >= capacity(store):
+        raise ValueError("the tank is full")
+    p["items"].append({"uid": it["uid"], "item": it["item"], **_drop_spot(it["item"], rng)})
+    store.put_docs(PROJECTS, [p])
+    _save_inventory(store, [x for x in stored if x["uid"] != uid])
+    return {"project": p, "swapped": bool(it.get("from")) and it["from"] != p["id"]}
 
 
 def _apply(p: dict, item_id: str) -> None:
@@ -154,11 +195,15 @@ def stats(store) -> dict:
     p = active(store)
     items = catalog()
     corals = {i for i, it in items.items() if it["category"] == "coral"}
-    owned = {x["item"] for x in p["items"]}
+    fish = {i for i, it in items.items() if it["category"] == "fish"}
+    owned = {x["item"] for x in p["items"] + inventory(store)}   # "own one of every coral"
     bought = {r["detail"] for r in store.records(economy.LEDGER) if r["source"] == "purchase"}
     return {
         "fish_owned": sum(1 for x in p["items"] if items.get(x["item"], {}).get("category") == "fish"),
         "corals_complete": int(corals <= owned),
         "whale_shark": int("whale-shark" in bought),
+        # every fish she has bought: in this tank, her inventory or an older tank in the gallery
+        "fish_collected": sum(1 for r in store.records(economy.LEDGER)
+                              if r["source"] == "purchase" and r["detail"] in fish),
         "projects_archived": sum(1 for x in store.docs(PROJECTS).values() if x["status"] == "archived"),
     }

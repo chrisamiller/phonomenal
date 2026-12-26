@@ -71,11 +71,11 @@ def test_mission_flow_and_credits(client):
     assert r["sentences"] == 3
     kinds = {(a["kind"], a.get("source") or a.get("id")) for a in r["awards"]}
     assert ("credits", "mission") in kinds
-    assert ("achievement", "first-splash") in kinds and ("achievement", "first-draft") in kinds
-    # activity 20 + repeat 10 + 2 activities 40 + mission 40 + first-splash 10 + first-draft 10,
+    assert ("achievement", "mission-milestones@1") in kinds and ("achievement", "storyteller@1") in kinds
+    # activity 20 + repeat 10 + 2 activities 40 + mission 40 + Mission Milestones 14 + Storyteller 16,
     # plus Early Bird / Night Owl / Weekend Warrior, depending on when the test runs
     clock = sum(a["credits"] for a in r["awards"] if a.get("achievement") in ("early-bird", "night-owl", "weekend-warrior"))
-    assert credits(main) == 130 + clock
+    assert credits(main) == 140 + clock
     assert c.get("/api/writing/today").json()["done"]
     csv = c.get("/api/export/writing").text
     assert "We swim every day." in csv
@@ -115,11 +115,38 @@ def test_aquarium_and_economy(client):
 
     view = c.post("/api/aquarium/archive", json={"name": "My first tank"}).json()
     assert view["project"]["items"] == [] and view["gallery"][0]["name"] == "My first tank"
-    assert any(a.get("id") == "fresh-start" for a in view["awards"])
+    assert any(a.get("id") == "fresh-start@1" for a in view["awards"])
 
     eco = c.get("/api/economy").json()
     assert eco["spent_total"] == 140 and eco["purchases"][0]["item"] == "guppy"
     assert eco["most_expensive_unowned"]["item"] == "whale-shark"
+
+
+def test_inventory_take_out_and_put_back(client):
+    c, main = client
+    main.economy.award(main.store, "test", 500)
+    for item in ("guppy", "treasure-chest"):
+        assert c.post("/api/aquarium/buy", json={"item": item}).status_code == 200
+    view = c.get("/api/aquarium").json()
+    fish = next(i for i in view["project"]["items"] if i["item"] == "guppy")
+
+    view = c.post("/api/aquarium/stash", json={"uid": fish["uid"]}).json()
+    assert [i["item"] for i in view["project"]["items"]] == ["treasure-chest"]
+    assert [(i["uid"], i["item"]) for i in view["inventory"]] == [(fish["uid"], "guppy")]
+    assert next(i for i in view["shop"] if i["id"] == "guppy")["owned"] == 1   # still hers
+    assert c.post("/api/aquarium/stash", json={"uid": fish["uid"]}).status_code == 400
+
+    # The inventory stays with her when she starts a new tank.
+    c.post("/api/aquarium/archive", json={"name": "First"})
+    view = c.post("/api/aquarium/place", json={"uid": fish["uid"]}).json()
+    assert view["inventory"] == [] and view["project"]["items"][0]["uid"] == fish["uid"]
+    assert c.post("/api/aquarium/place", json={"uid": fish["uid"]}).status_code == 400
+
+    # Can't put something back into a full tank.
+    c.post("/api/aquarium/stash", json={"uid": fish["uid"]})
+    main.store.put_docs(main.aquarium.PROJECTS, [{**main.aquarium.active(main.store),
+        "items": [{"uid": f"u{n}", "item": "guppy", "x": 10, "y": 20} for n in range(main.aquarium.capacity(main.store))]}])
+    assert c.post("/api/aquarium/place", json={"uid": fish["uid"]}).status_code == 400
 
 
 def test_rematch_awards_credits(client):
@@ -139,7 +166,7 @@ def test_trophy_shelf_hides_hidden(client):
     c.post("/api/split/finish")
     c.post("/api/match/finish")
     shelf = c.get("/api/trophies").json()
-    assert [i["id"] for i in shelf["items"] if i["today"]] == ["first-splash"] or "first-splash" in {i["id"] for i in shelf["items"]}
+    assert "mission-milestones" in {i["id"] for i in shelf["items"]}
     assert all(i["today"] for i in shelf["items"])
 
 
@@ -331,3 +358,84 @@ def test_saved_progress_lasts_until_midnight(client, monkeypatch):
     assert c.get("/api/saved/spelling").json()["state"] is None
     assert c.get("/api/home").json()["saved"] == {}
     assert c.get("/api/balance").json() == {"balance": credits(main)}
+
+
+def _earned(main):
+    return set(main.store.docs(main.achievements.EARNED))
+
+
+def test_merged_and_levelled_achievements_dont_pay_twice(client, monkeypatch):
+    c, main = client
+    now = datetime.now().astimezone().isoformat()
+    # Earned under the old names: Lucky 13 and a single-level Hot Streak.
+    main.store.put_docs(main.achievements.EARNED, [
+        {"id": old, "achievement": old, "tier": None, "name": old, "description": "", "credits": 0, "ts": now}
+        for old in ("first-splash", "lucky-13", "hot-streak")])
+    stats = {"missions_completed": 13, "first_try_streak": 30}
+    monkeypatch.setattr(main.achievements, "compute_stats", lambda store, settings: stats)
+    awards = main.achievements.check(main.store, main.load_settings())
+    assert {a["id"] for a in awards} == {"hot-streak@25"}          # not @10 again, and no mission milestones
+    shelf = {i["id"]: i for i in main.achievements.shelf(main.store)["items"]}
+    assert shelf["mission-milestones"]["earned_tiers"] == [1, 13]
+    assert shelf["hot-streak"]["earned_tiers"] == [10, 25]
+    stats["missions_completed"] = 50
+    assert {a["id"] for a in main.achievements.check(main.store, main.load_settings())} == {"mission-milestones@50"}
+
+
+def test_activity_achievements(client, monkeypatch):
+    c, main = client
+    s = main.store
+    monkeypatch.setattr(main.chains, "change_chains", lambda: [["cat", "hat", "hit"]])
+    step = lambda sess, a, b, ok, homophone=False: {"session": sess, "from": a, "target": b, "typed": b,
+                                                   "attempt": 1, "correct": ok, "homophone": homophone}
+    s.append(main.chains.RESULTS, [
+        step("s1", "cat", "hat", True), step("s1", "hat", "hit", True),                    # unbroken
+        step("s2", "cat", "hat", False, True), step("s2", "cat", "hat", True), step("s2", "hat", "hit", True),  # sound-alike is fine
+        step("s3", "cat", "hat", False), step("s3", "cat", "hat", True), step("s3", "hat", "hit", True),       # a mistake
+        step("s4", "cat", "hat", True),                                                    # not finished
+    ])
+    s.append(main.slicer.RESULTS, [
+        {"session": "a", "word": "unhappy", "got_it": True, "attempt": 1, "clean": True, "ts": "x"},
+        {"session": "a", "word": "unhappy", "got_it": True, "attempt": 2, "clean": True, "ts": "x"},
+        {"session": "a", "word": "rebuild", "got_it": False, "attempt": 1, "clean": False, "ts": "x"},
+    ])
+    size = main.radar.options(main.load_settings())["pairs_per_frequency"]
+    radar = lambda sess, freq, right: {"session": sess, "freq": freq, "tier": 1, "word": "w", "right": right, "ts": "x"}
+    s.append(main.radar.RESULTS, [radar("r1", "A", True)] * size + [radar("r1", "B", True)] * (size - 1)
+             + [radar("r1", "B", False)])
+    s.put_progress([{"id": "cat", "retired": True, "lapses": 6},
+                    {"id": "ship", "retired": True, "lapses": 2}])
+    stats = main.achievements.compute_stats(s, main.load_settings())
+    assert (stats["chains_finished"], stats["unbroken_chains"]) == (3, 2)
+    assert (stats["words_sliced"], stats["clean_cuts"]) == (2, 1)
+    assert (stats["radar_perfect_blocks"], stats["impossible_spotted"]) == (1, size - 1)
+    assert stats["comeback_words"] == 1
+    got = {a["id"] for a in main.achievements.check(s, main.load_settings())}
+    assert {"chain-reaction@1", "unbroken-chain#1", "unbroken-chain#2", "clean-cut", "radar-ace#1",
+            "comeback-word#1"} <= got
+
+
+def test_slicer_reports_clean_words(client):
+    c, main = client
+    word = main.slicer.words()[0]["word"]
+    c.post("/api/slicer/said", json={"session": "s", "word": word, "got_it": True, "attempt": 1, "clean": True})
+    assert main.store.records(main.slicer.RESULTS)[-1]["clean"] is True
+
+
+def test_collector_swap_meet_and_daily_fish_whisperer(client):
+    c, main = client
+    main.economy.award(main.store, "test", 500)
+    uid = c.post("/api/aquarium/buy", json={"item": "guppy"}).json()["project"]["items"][0]["uid"]
+    c.post("/api/aquarium/stash", json={"uid": uid})
+    c.post("/api/aquarium/place", json={"uid": uid})                     # same tank: not a swap
+    assert "swap-meet" not in _earned(main)
+    c.post("/api/aquarium/stash", json={"uid": uid})
+    c.post("/api/aquarium/buy", json={"item": "neon-tetra"})
+    c.post("/api/aquarium/archive", json={"name": "Old"})
+    awards = c.post("/api/aquarium/place", json={"uid": uid}).json()["awards"]
+    assert any(a["id"] == "swap-meet" for a in awards)
+    assert main.achievements.compute_stats(main.store, main.load_settings())["fish_collected"] == 2
+
+    first = c.post("/api/fish-whisperer").json()["awards"]
+    assert [a["id"] for a in first if a["achievement"] == "fish-whisperer"] == ["fish-whisperer#1"]
+    assert not c.post("/api/fish-whisperer").json()["awards"]             # once a day

@@ -545,6 +545,55 @@ async function useUpgrade(slot, item, sheet) {
   sheet.redraw();
 }
 
+// ---------------------------------------------------------------- inventory
+
+// Fish and decorations she has taken out of the tank. They stay hers (and move with her to a new
+// tank) until she puts them back.
+async function openInventory() {
+  if (moving) await toggleMove();   // save where things were dragged first
+  const sheet = openSheet("Inventory", {
+    tabs: [{ id: "stored", label: "🎒 Put back" }, { id: "tank", label: "🐠 Take out" }],
+    render: (tab) => {
+      const full = view.project.items.length >= view.capacity;
+      const list = tab === "stored" ? view.inventory : view.project.items;
+      if (!list.length) {
+        return el("p", { class: "muted" }, tab === "stored"
+          ? "Nothing in here yet. Use “Take out” to move a fish or decoration out of your tank."
+          : "Your tank is empty.");
+      }
+      return el("div", { class: "shop-grid" }, ...list.map((it) => el("div", { class: "shop-card" },
+        el("div", { class: "shop-art" }, el("div", { html: artSvg(it.item) })),
+        el("strong", {}, view.names[it.item] || it.item),
+        tab === "stored"
+          ? el("button", { class: "primary", disabled: full, onclick: () => placeItem(it.uid) }, "Put in tank")
+          : el("button", { onclick: () => stashItem(it.uid, sheet) }, "Take out"))),
+        tab === "stored" && full ? el("p", { class: "note" }, "Your tank is full. Take something out to make room.") : null);
+    },
+  });
+}
+
+async function stashItem(uid, sheet) {
+  try {
+    view = await api("/api/aquarium/stash", { uid });
+    render();
+    sheet.redraw();
+  } catch (e) {
+    notify(e.message);
+  }
+}
+
+async function placeItem(uid) {
+  try {
+    const r = await api("/api/aquarium/place", { uid });
+    view = r;
+    closeSheet();           // so she sees it arrive
+    render(uid);
+    celebrate(r.awards);
+  } catch (e) {
+    notify(e.message);
+  }
+}
+
 // ---------------------------------------------------------------- gallery & new tank
 
 function openGallery() {
@@ -565,7 +614,7 @@ function openNewTank() {
     render: () => {
       const name = el("input", { class: "text-input", maxlength: 40, value: view.project.name });
       return [
-        el("p", {}, "Your current tank will go into the gallery, and you'll start fresh with an empty tank. You keep all your credits."),
+        el("p", {}, "Your current tank will go into the gallery, and you'll start fresh with an empty tank. You keep all your credits, and everything in your inventory."),
         el("label", {}, "Name your finished tank:", name),
         el("button", { class: "big primary", onclick: async () => {
           try {
@@ -584,6 +633,7 @@ function openNewTank() {
 
 $("aq-shop").onclick = openShop;
 $("aq-move").onclick = toggleMove;
+$("aq-inventory").onclick = openInventory;
 $("aq-night").onclick = toggleNight;
 $("aq-gallery").onclick = openGallery;
 $("aq-new").onclick = openNewTank;

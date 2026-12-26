@@ -133,12 +133,13 @@ def missing_clips(store) -> list[str]:
     return [w["word"] for w in items if w["word"] not in have]
 
 
-def said(store, session_id: str, word: str, got_it: bool, attempt: int) -> None:
-    """Her own answer to "Did you get it right?", for the grown-ups' page. It never affects credits."""
+def said(store, session_id: str, word: str, got_it: bool, attempt: int, clean: bool | None = None) -> None:
+    """Her own answer to "Did you get it right?", for the grown-ups' page. It never affects credits.
+    `clean`: the page saw no wrong taps while she took the word apart (for the Clean Cut achievement)."""
     if word not in {w["word"] for w in words()}:
         raise ValueError("unknown word")
     store.append(RESULTS, [{"session": session_id, "word": word, "got_it": got_it, "attempt": attempt,
-                            "ts": datetime.now(timezone.utc).isoformat()}])
+                            "clean": bool(clean), "ts": datetime.now(timezone.utc).isoformat()}])
 
 
 def report(store, limit: int = 50) -> list[dict]:

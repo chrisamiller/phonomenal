@@ -2,14 +2,17 @@
 # `rule.counter` names a stat computed in app/achievements.py; `at_least` or `tiers` set the thresholds.
 # `repeatable` ones are earned again each time the counter goes up; `daily` ones once each day.
 # Hidden achievements aren't shown on the trophy shelf until earned.
+# `legacy` maps achievements earned before a change (a single level turned into levels, or two merged
+# into one) to the level they now count as, so they aren't paid for twice.
 
 # --- Showing up ---
 [[achievement]]
-id = "first-splash"
-name = "First Splash"
-description = "Complete your first daily mission."
-rule = { counter = "missions_completed", at_least = 1 }
-credits = 10
+id = "mission-milestones"
+name = "Mission Milestones"
+description = "Complete daily missions."
+rule = { counter = "missions_completed", tiers = [1, 13, 50, 100, 200, 365] }
+credits = 14
+legacy = { "first-splash" = 1, "lucky-13" = 13 }
 
 [[achievement]]
 id = "five-alive"
@@ -21,9 +24,10 @@ credits = 26
 [[achievement]]
 id = "monthly-regular"
 name = "Monthly Regular"
-description = "Reach your weekly goal 4 weeks in a row."
-rule = { counter = "goal_week_streak", at_least = 4 }
+description = "Reach your weekly goal several weeks in a row."
+rule = { counter = "goal_week_streak", tiers = [4, 8, 12, 26] }
 credits = 40
+legacy = { "monthly-regular" = 4 }
 
 [[achievement]]
 id = "perfect-week"
@@ -31,6 +35,7 @@ name = "Perfect Week"
 description = "Complete a mission all 7 days of a week."
 rule = { counter = "perfect_weeks", at_least = 1 }
 credits = 40
+repeatable = true
 
 [[achievement]]
 id = "comeback-kid"
@@ -42,23 +47,26 @@ credits = 16
 [[achievement]]
 id = "weekend-warrior"
 name = "Weekend Warrior"
-description = "Complete a mission on a Saturday or Sunday."
-rule = { counter = "weekend_missions", at_least = 1 }
+description = "Complete missions on a Saturday or Sunday."
+rule = { counter = "weekend_missions", tiers = [1, 10, 25, 50] }
 credits = 10
+legacy = { "weekend-warrior" = 1 }
 
 [[achievement]]
 id = "early-bird"
 name = "Early Bird"
-description = "Complete a mission before 8 a.m."
-rule = { counter = "early_missions", at_least = 1 }
+description = "Complete missions before 8 a.m."
+rule = { counter = "early_missions", tiers = [1, 10, 25, 50] }
 credits = 10
+legacy = { "early-bird" = 1 }
 
 [[achievement]]
 id = "night-owl"
 name = "Night Owl"
-description = "Complete a mission after 7 p.m."
-rule = { counter = "late_missions", at_least = 1 }
+description = "Complete missions after 7 p.m."
+rule = { counter = "late_missions", tiers = [1, 10, 25, 50] }
 credits = 10
+legacy = { "night-owl" = 1 }
 
 # --- Day streaks (earned again with every new streak) ---
 [[achievement]]
@@ -131,18 +139,28 @@ rule = { counter = "never_give_up", at_least = 1 }
 credits = 16
 
 [[achievement]]
+id = "comeback-word"
+name = "Comeback Word"
+description = "Master a word you had missed 5 or more times."
+rule = { counter = "comeback_words", at_least = 1 }
+credits = 20
+repeatable = true
+
+[[achievement]]
 id = "homophone-hero"
 name = "Homophone Hero"
 description = "Spell every word in a sound-alike set (like their/there/they’re) correctly in one week."
 rule = { counter = "homophone_set_weeks", at_least = 1 }
 credits = 20
+repeatable = true
 
 [[achievement]]
 id = "hot-streak"
 name = "Hot Streak"
-description = "Get 10 words right on the first try in a row."
-rule = { counter = "first_try_streak", at_least = 10 }
+description = "Get words right on the first try, in a row."
+rule = { counter = "first_try_streak", tiers = [10, 25, 50] }
 credits = 16
+legacy = { "hot-streak" = 10 }
 
 [[achievement]]
 id = "alphabet-explorer"
@@ -154,9 +172,10 @@ credits = 30
 [[achievement]]
 id = "capital-idea"
 name = "Capital Idea"
-description = "Spell 10 words that start with a capital letter."
-rule = { counter = "capitals_spelled", at_least = 10 }
+description = "Spell words that start with a capital letter."
+rule = { counter = "capitals_spelled", tiers = [10, 50, 100] }
 credits = 16
+legacy = { "capital-idea" = 10 }
 
 [[achievement]]
 id = "contraction-crusher"
@@ -167,11 +186,12 @@ credits = 20
 
 # --- Writing ---
 [[achievement]]
-id = "first-draft"
-name = "First Draft"
-description = "Finish your first writing prompt."
-rule = { counter = "writing_responses", at_least = 1 }
-credits = 10
+id = "storyteller"
+name = "Storyteller"
+description = "Finish writing prompts."
+rule = { counter = "writing_responses", tiers = [1, 10, 25, 50, 100] }
+credits = 16
+legacy = { "first-draft" = 1, "storyteller" = 10 }
 
 [[achievement]]
 id = "wordsmith"
@@ -181,25 +201,20 @@ rule = { counter = "words_written", tiers = [1000, 5000, 10000] }
 credits = 26
 
 [[achievement]]
-id = "storyteller"
-name = "Storyteller"
-description = "Answer 10 writing prompts."
-rule = { counter = "writing_responses", at_least = 10 }
-credits = 16
-
-[[achievement]]
 id = "big-thinker"
 name = "Big Thinker"
-description = "Write 6 or more sentences in one response."
-rule = { counter = "max_response_sentences", at_least = 6 }
+description = "Write lots of sentences in one response."
+rule = { counter = "max_response_sentences", tiers = [6, 10, 15] }
 credits = 10
+legacy = { "big-thinker" = 6 }
 
 [[achievement]]
 id = "daily-diarist"
 name = "Daily Diarist"
 description = "Write on 5 different days in one week."
-rule = { counter = "writing_week_days", at_least = 5 }
+rule = { counter = "diarist_weeks", at_least = 1 }
 credits = 20
+repeatable = true
 
 [[achievement]]
 id = "wide-vocabulary"
@@ -226,17 +241,19 @@ credits = 16
 [[achievement]]
 id = "pattern-pro"
 name = "Pattern Pro"
-description = "Get every vowel-team word right in one sound-splitting session."
-rule = { counter = "vowel_team_perfect_sessions", at_least = 1 }
+description = "Get every vowel-team word right in a sound-splitting session."
+rule = { counter = "vowel_team_perfect_sessions", tiers = [1, 5, 20] }
 credits = 16
+legacy = { "pattern-pro" = 1 }
 
 # --- Sound match ---
 [[achievement]]
 id = "ear-for-it"
 name = "Ear for It"
-description = "Get 20 sound-match cards right in a row."
-rule = { counter = "match_streak", at_least = 20 }
+description = "Get sound-match cards right in a row."
+rule = { counter = "match_streak", tiers = [20, 50, 100] }
 credits = 20
+legacy = { "ear-for-it" = 20 }
 
 [[achievement]]
 id = "same-letters-different-sound"
@@ -251,6 +268,51 @@ name = "Sound Spectrum"
 description = "Get a sound-match round right for every sound."
 rule = { counter = "all_sounds_covered", at_least = 1 }
 credits = 30
+
+# --- Change the word, Word Slicer, Word Radar ---
+[[achievement]]
+id = "chain-reaction"
+name = "Chain Reaction"
+description = "Finish Change-the-Word chains."
+rule = { counter = "chains_finished", tiers = [1, 10, 50] }
+credits = 16
+
+[[achievement]]
+id = "unbroken-chain"
+name = "Unbroken Chain"
+description = "Finish a Change-the-Word chain with no mistakes."
+rule = { counter = "unbroken_chains", at_least = 1 }
+credits = 10
+repeatable = true
+
+[[achievement]]
+id = "slice-and-dice"
+name = "Slice and Dice"
+description = "Take apart words in Word Slicer."
+rule = { counter = "words_sliced", tiers = [10, 50, 200] }
+credits = 16
+
+[[achievement]]
+id = "clean-cut"
+name = "Clean Cut"
+description = "Take apart a word in Word Slicer with no wrong taps."
+rule = { counter = "clean_cuts", at_least = 1 }
+credits = 10
+
+[[achievement]]
+id = "radar-ace"
+name = "Radar Ace"
+description = "Get every pair right in one half of a Word Radar session."
+rule = { counter = "radar_perfect_blocks", at_least = 1 }
+credits = 16
+repeatable = true
+
+[[achievement]]
+id = "rule-breaker-spotter"
+name = "Rule Breaker Spotter"
+description = "Spot impossible words in “English or Impossible.”"
+rule = { counter = "impossible_spotted", tiers = [25, 100, 500] }
+credits = 16
 
 # --- Aquarium ---
 [[achievement]]
@@ -282,6 +344,20 @@ rule = { counter = "whale_shark", at_least = 1 }
 credits = 26
 
 [[achievement]]
+id = "collector"
+name = "Collector"
+description = "Collect fish (counting every tank and your inventory)."
+rule = { counter = "fish_collected", tiers = [10, 25, 50] }
+credits = 20
+
+[[achievement]]
+id = "swap-meet"
+name = "Swap Meet"
+description = "Move something from your inventory into a different tank."
+rule = { counter = "tank_swaps", at_least = 1 }
+credits = 10
+
+[[achievement]]
 id = "big-spender"
 name = "Big Spender"
 description = "Buy something that costs 300 credits or more."
@@ -291,40 +367,28 @@ credits = 10
 [[achievement]]
 id = "saver"
 name = "Saver"
-description = "Save up 500 credits."
-rule = { counter = "max_balance", at_least = 500 }
+description = "Save up credits."
+rule = { counter = "max_balance", tiers = [500, 1000, 2500] }
 credits = 16
+legacy = { "saver" = 500 }
 
 [[achievement]]
 id = "interior-designer"
 name = "Interior Designer"
-description = "Rearrange your aquarium 10 times."
-rule = { counter = "rearrangements", at_least = 10 }
+description = "Rearrange your aquarium."
+rule = { counter = "rearrangements", tiers = [10, 50, 100] }
 credits = 10
+legacy = { "interior-designer" = 10 }
 
 [[achievement]]
 id = "fresh-start"
 name = "Fresh Start"
-description = "Archive your first project and start a new one."
-rule = { counter = "projects_archived", at_least = 1 }
+description = "Archive finished projects and start new ones."
+rule = { counter = "projects_archived", tiers = [1, 2, 5, 10] }
 credits = 20
-
-[[achievement]]
-id = "gallery-opening"
-name = "Gallery Opening"
-description = "Archive two finished projects."
-rule = { counter = "projects_archived", at_least = 2 }
-credits = 26
+legacy = { "fresh-start" = 1, "gallery-opening" = 2 }
 
 # --- Hidden surprises ---
-[[achievement]]
-id = "lucky-13"
-name = "Lucky 13"
-description = "Complete your 13th mission."
-rule = { counter = "missions_completed", at_least = 13 }
-credits = 14
-hidden = true
-
 [[achievement]]
 id = "palindrome"
 name = "Palindrome"
@@ -353,7 +417,8 @@ hidden = true
 [[achievement]]
 id = "fish-whisperer"
 name = "Fish Whisperer"
-description = "Tap the same fish 10 times in a row."
-rule = { counter = "fish_whisperer", at_least = 1 }
+description = "Tap the same fish 10 times in a row (once a day)."
+rule = { counter = "fish_whisperer_today", at_least = 1 }
 credits = 6
 hidden = true
+daily = true

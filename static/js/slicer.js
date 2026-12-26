@@ -60,6 +60,7 @@ function note(text, kind = "gentle") {
 
 function miss(text) {
   w.misses += 1;
+  w.wrong += 1;                             // the whole word, for Clean Cut
   sfx("buzz");
   note(text);
   draw();
@@ -85,7 +86,7 @@ function startStep(step, prompt) {
 function showWord() {
   save();
   const item = s.items[s.idx];
-  w = { item, picked: new Set(), off: { prefix: false, suffix: false }, lit: new Set(), cuts: [], says: 0, pieces: [] };
+  w = { item, picked: new Set(), off: { prefix: false, suffix: false }, lit: new Set(), cuts: [], says: 0, pieces: [], wrong: 0 };
   $("slicer-bar").style.width = `${(100 * s.idx) / s.items.length}%`;
   $("slicer-ask").hidden = true;
   note("Tap the letters of a prefix or suffix. Then press Peel.", "plain");
@@ -378,7 +379,7 @@ async function answer(gotIt) {
   if (w.busy) return;
   w.says += 1;
   // Only a note for the progress page, so a failed save shouldn't stop the game.
-  api("/api/slicer/said", { session: s.session, word: w.item.word, got_it: gotIt, attempt: w.says }).catch(() => {});
+  api("/api/slicer/said", { session: s.session, word: w.item.word, got_it: gotIt, attempt: w.says, clean: w.wrong === 0 }).catch(() => {});
   if (!gotIt && w.says < MAX_SAYS) {
     note("That's okay. Listen again, then say it with me.");
     $("slicer-ask").hidden = true;

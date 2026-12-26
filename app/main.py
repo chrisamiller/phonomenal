@@ -1,6 +1,7 @@
 import asyncio
 import re
 import uuid
+from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -408,12 +409,13 @@ class SlicerSaid(BaseModel):
     word: str
     got_it: bool
     attempt: int
+    clean: bool | None = None     # taken apart with no wrong taps (the page checks the taps)
 
 
 @app.post("/api/slicer/said")
 def slicer_said(a: SlicerSaid):
     try:
-        slicer.said(store, a.session, a.word, a.got_it, a.attempt)
+        slicer.said(store, a.session, a.word, a.got_it, a.attempt, a.clean)
     except ValueError as e:
         _bad(e)
     return {"ok": True}
@@ -505,6 +507,29 @@ def aquarium_use(u: Use):
     return aquarium.view(store)
 
 
+class ItemRef(BaseModel):
+    uid: str
+
+
+@app.post("/api/aquarium/stash")
+def aquarium_stash(i: ItemRef):
+    try:
+        aquarium.stash(store, i.uid)
+    except ValueError as e:
+        _bad(e)
+    return aquarium.view(store)
+
+
+@app.post("/api/aquarium/place")
+def aquarium_place(i: ItemRef):
+    try:
+        if aquarium.place(store, i.uid)["swapped"]:
+            _bump("tank_swaps")
+    except ValueError as e:
+        _bad(e)
+    return {**aquarium.view(store), "awards": achievements.check(store, load_settings())}
+
+
 class Archive(BaseModel):
     name: str | None = None
 
@@ -521,6 +546,7 @@ def aquarium_archive(a: Archive):
 @app.post("/api/fish-whisperer")
 def fish_whisperer():
     _bump("fish_whisperer", 1)
+    _bump("fish_whisperer_day", datetime.now().astimezone().date().isoformat())   # it can be earned once a day
     return {"awards": achievements.check(store, load_settings())}
 
 
