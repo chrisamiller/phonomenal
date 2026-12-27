@@ -92,8 +92,8 @@ def main(tmp_path, monkeypatch):
     users.create(s, "admin", "Admin", "owner", "owner-pw")
     users.create(s, "chris", "Chris", "teacher", "teach-pw")
     users.create(s, "rivera", "Ms Rivera", "teacher", "teach-pw")
-    users.create(s, "lexi", "Lexi", "student", "lexi-pw", teachers=["chris"])
-    users.create(s, "kai", "Kai", "student", "kai-pw", teachers=["rivera"])
+    users.create(s, "lexi", "Lexi", "student", "lexi-pass", teachers=["chris"])
+    users.create(s, "kai", "Kai", "student", "kai-pass", teachers=["rivera"])
     return main
 
 
@@ -115,14 +115,14 @@ def test_teacher_manages_a_students_words(main):
     assert [w["word"] for w in r.json()["words"]] == ["narwhal"]
     t.post("/api/admin/difficulty?student=lexi", json={"changes": {"custom": 2}})
     assert t.get("/api/admin/custom-words?student=lexi").json()["per_session"] == 2
-    lexi = signed_in(main, "lexi", "lexi-pw")
+    lexi = signed_in(main, "lexi", "lexi-pass")
     assert lexi.get("/api/admin/custom-words").status_code == 403
 
 
 def test_her_words_come_into_her_session(main):
     t = signed_in(main, "chris", "teach-pw")
     t.post("/api/admin/custom-words?student=lexi", json={"text": "narwhal, A narwhal has a tusk."})
-    lexi, kai = signed_in(main, "lexi", "lexi-pw"), signed_in(main, "kai", "kai-pw")
+    lexi, kai = signed_in(main, "lexi", "lexi-pass"), signed_in(main, "kai", "kai-pass")
     mine = [c["id"] for c in lexi.post("/api/session").json()["cards"]]
     theirs = [c["id"] for c in kai.post("/api/session").json()["cards"]]
     assert "narwhal" in mine and "narwhal" not in theirs

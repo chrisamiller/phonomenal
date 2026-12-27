@@ -4,6 +4,7 @@ import uuid
 from contextvars import ContextVar
 from datetime import datetime
 
+import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -973,12 +974,20 @@ class Login(BaseModel):
     password: str
 
 
+# Sign-ins wait here for their turn, rather than in the threads that serve everyone else's requests.
+_login_slots = anyio.CapacityLimiter(users.MAX_CHECKS)
+
+
 @app.post("/api/login")
 async def login(body: Login, request: Request):
-    user = await run_in_threadpool(auth.login, base_store, load_settings(), body.username, body.password)
+    if not auth.start_attempt(body.username):
+        raise HTTPException(429, "Too many tries. Wait 15 minutes, then try again.")
+    user = await anyio.to_thread.run_sync(auth.login, base_store, load_settings(), body.username, body.password,
+                                          limiter=_login_slots)
     if not user:
         await asyncio.sleep(1)   # slows down guessing
         raise HTTPException(401, "That name or password isn't right. Try again!")
+    auth.clear_attempts(body.username)
     resp = JSONResponse({"ok": True, "home": "/" if users.is_student(user) else "/progress"})
     _set_cookie(resp, request, user)
     return resp

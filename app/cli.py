@@ -275,6 +275,7 @@ def restore_backup(store: LocalStore, path: Path, yes: bool, student: str | None
     With `student`, replace only that student's data (words and other students are left alone). The backup
     can be one student's backup (from the progress page), possibly someone else's, or a full one containing them.
     """
+    from . import users
     raw = json.loads(path.read_text())
     target = store.for_student(student) if student else store
     dump = check_dump(raw, student)
@@ -290,6 +291,9 @@ def restore_backup(store: LocalStore, path: Path, yes: bool, student: str | None
     if student:
         store.replace_student(student, dump["students"][student])
     else:
+        if not dump["docs"].get(users.USERS) and (accounts := store.docs(users.USERS)):
+            dump["docs"][users.USERS] = accounts   # e.g. one student's backup, which leaves accounts out
+            print("  the backup has no accounts, so the current ones are kept")
         store.load_dump(dump)
     print(f"restored: {describe(target.dump())}")
 

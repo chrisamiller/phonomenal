@@ -26,8 +26,8 @@ def main(tmp_path, monkeypatch):
     s = main.base_store
     users.create(s, "admin", "Admin", "owner", "owner-pw")
     users.create(s, "chris", "Chris", "teacher", "teach-pw")
-    users.create(s, "lexi", "Lexi", "student", "lexi-pw", teachers=["chris"])
-    users.create(s, "sam", "Sam", "student", "sam-pw", teachers=["chris"])
+    users.create(s, "lexi", "Lexi", "student", "lexi-pass", teachers=["chris"])
+    users.create(s, "sam", "Sam", "student", "sam-pass", teachers=["chris"])
     return main
 
 
@@ -60,7 +60,7 @@ def test_each_student_has_their_own_today(main):
     from app import users
     users.set_timezone(main.base_store, "lexi", AHEAD)
     users.set_timezone(main.base_store, "sam", BEHIND)
-    lexi, sam = signed_in(main, "lexi", "lexi-pw"), signed_in(main, "sam", "sam-pw")
+    lexi, sam = signed_in(main, "lexi", "lexi-pass"), signed_in(main, "sam", "sam-pass")
     assert today_shown(lexi) == date_in(AHEAD) and today_shown(sam) == date_in(BEHIND)
     # A mission chosen today is today's in her zone, so it's on her date.
     lexi.post("/api/mission/choose", json={"extras": ["split", "match"]})
@@ -88,7 +88,7 @@ def test_teacher_sees_the_students_days(main):
 def test_who_can_change_time_zones(main):
     from app import users
     users.create(main.base_store, "rivera", "Ms Rivera", "teacher", "teach-pw")
-    users.create(main.base_store, "kai", "Kai", "student", "kai-pw", teachers=["rivera"])
+    users.create(main.base_store, "kai", "Kai", "student", "kai-pass", teachers=["rivera"])
     t = signed_in(main, "chris", "teach-pw")
     assert t.post("/api/admin/timezone", json={"username": "lexi", "tz": AHEAD}).status_code == 200
     assert t.post("/api/admin/timezone", json={"username": "chris", "tz": BEHIND}).status_code == 200
@@ -97,7 +97,7 @@ def test_who_can_change_time_zones(main):
     assert t.post("/api/admin/timezone", json={"username": "lexi", "tz": "Nowhere/Land"}).status_code == 400
     assert t.post("/api/admin/timezone", json={"username": "lexi", "tz": None}).status_code == 200
     assert "tz" not in users.get(main.base_store, "lexi")
-    lexi = signed_in(main, "lexi", "lexi-pw")
+    lexi = signed_in(main, "lexi", "lexi-pass")
     assert lexi.post("/api/admin/timezone", json={"username": "lexi", "tz": AHEAD}).status_code == 403
     owner = signed_in(main, "admin", "owner-pw")
     assert owner.post("/api/admin/timezone", json={"username": "kai", "tz": AHEAD}).status_code == 200

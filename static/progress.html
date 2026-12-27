@@ -71,7 +71,7 @@
         <form id="add-student" class="setup">
           <label>Name (shown to them)<input name="name" required></label>
           <label>User name, for signing in<input name="username" placeholder="e.g. sam" required autocapitalize="none" spellcheck="false"></label>
-          <label>Password<input name="password" required></label>
+          <label>Password<input name="password" minlength="8" required></label>
           <label>What grade are they in?
             <select name="grade"><option value="0">Kindergarten</option><option value="1">1st</option><option value="2" selected>2nd</option>
               <option value="3">3rd</option><option value="4">4th</option><option value="5">5th or above</option></select></label>
@@ -87,7 +87,7 @@
         <h3>Change a password</h3>
         <form id="change-password">
           <select name="username" id="password-who"></select>
-          <input name="password" placeholder="New password" required>
+          <input name="password" placeholder="New password" minlength="8" required>
           <button>Change</button>
         </form>
         <h3>Time zone</h3>
@@ -113,7 +113,7 @@
           <form id="add-teacher">
             <input name="name" placeholder="Name" required>
             <input name="username" placeholder="User name" required autocapitalize="none" spellcheck="false">
-            <input name="password" placeholder="Password" required>
+            <input name="password" placeholder="Password" minlength="8" required>
             <button>Add</button>
           </form>
           <h3>Who teaches whom</h3>

@@ -71,8 +71,9 @@ page, or with `python -m app.cli user tz NAME America/New_York` (leave out the z
 Until the first account exists, the original single sign-in still works. That's the name in `[auth]` in
 `settings.toml` ("Lexi", not case-sensitive) with the password from `SPELLING_PASSWORD`, and it can use
 every page. Creating the owner account turns it off. People stay signed in on a device for a year.
-Changing a password signs that person out everywhere else. Both pages have a Sign out link. The cookie
-is signed with a random key saved as `data/secret_key`. `SPELLING_AUTH=off` turns sign-in off.
+Changing a password signs that person out everywhere else. New passwords need at least 8 characters, and
+after 10 wrong tries a name can't sign in for 15 minutes (devices already signed in aren't affected).
+Both pages have a Sign out link. The cookie is signed with a random key saved as `data/secret_key`. `SPELLING_AUTH=off` turns sign-in off.
 
 **Deploying:** `docs/deploy-gcp.md` covers Cloud Run, Cloud Storage and Firestore. The app and every
 command-line tool use `data/db.json` by default, or Firestore with `SPELLING_STORE=firestore`.

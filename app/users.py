@@ -15,6 +15,7 @@ use every page, as the original student. Creating the first account turns it off
 import hashlib
 import hmac
 import secrets
+import threading
 
 from . import difficulty, economy, scheduler
 from .config import default_student, load_settings
@@ -24,22 +25,32 @@ from .store import STUDENT_ID
 USERS = "users"
 ROLES = ("student", "teacher", "owner")
 LEGACY = "legacy"   # the role of the original single sign-in (no accounts yet), and of everyone when sign-in is off
-MIN_PASSWORD = 4
+MIN_PASSWORD = 8    # for new passwords; older, shorter ones still work until they're changed
+SCRYPT = (2 ** 14, 8, 1)   # n, r, p: about 16 MB of memory per check
+MAX_CHECKS = 2             # password checks at once, so a burst of sign-ins can't use up the server's memory
+_checks = threading.BoundedSemaphore(MAX_CHECKS)
+# Checked for unknown names, so they take as long to refuse as real ones. No password matches it.
+DUMMY_HASH = "scrypt${}${}${}$".format(*SCRYPT) + "00" * 16 + "$" + "00" * 32
 
 
 # ---------------------------------------------------------------- passwords
 
+def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
+    with _checks:
+        return hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=32)
+
+
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    n, r, p = 2 ** 14, 8, 1
-    h = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=32)
+    n, r, p = SCRYPT
+    h = _scrypt(password, salt, n, r, p)
     return f"scrypt${n}${r}${p}${salt.hex()}${h.hex()}"
 
 
 def check_password(stored: str | None, password: str) -> bool:
     try:
         kind, n, r, p, salt, h = (stored or "").split("$")
-        got = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=32)
+        got = _scrypt(password, bytes.fromhex(salt), int(n), int(r), int(p))
     except ValueError:
         return False
     return kind == "scrypt" and hmac.compare_digest(got.hex(), h)

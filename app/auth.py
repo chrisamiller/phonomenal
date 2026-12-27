@@ -60,8 +60,37 @@ def login(store, settings: dict, username: str, password: str) -> dict | None:
         return users.legacy_user(settings) if _legacy_login(settings, username, password) else None
     user = users.get(store, username)
     # Check a password even for an unknown name, so the answer takes the same time either way.
-    ok = users.check_password(user["password"] if user else users.hash_password("x"), password)
+    ok = users.check_password(user["password"] if user else users.DUMMY_HASH, password)
     return user if user and ok else None
+
+
+# Recent sign-in attempts per name: {name: [times]}. In memory, which is enough with one server instance.
+MAX_ATTEMPTS = 10
+ATTEMPT_WINDOW = 15 * 60
+MAX_NAMES = 20000
+_attempts: dict[str, list[float]] = {}
+
+
+def _attempt_key(username: str) -> str:
+    return username.strip().lower()[:40]   # real names are up to 30 characters
+
+
+def start_attempt(username: str) -> bool:
+    """Count a sign-in attempt; False if this name has had too many. Unknown names count just the same.
+
+    Counted before the password is checked, so attempts sent all at once can't slip past the limit.
+    """
+    now, key = time.monotonic(), _attempt_key(username)
+    recent = [t for t in _attempts.pop(key, []) if now - t < ATTEMPT_WINDOW]
+    ok = len(recent) < MAX_ATTEMPTS
+    _attempts[key] = recent + [now] if ok else recent   # (re-added last: the dict stays in order of use)
+    while len(_attempts) > MAX_NAMES:
+        del _attempts[next(iter(_attempts))]
+    return ok
+
+
+def clear_attempts(username: str) -> None:
+    _attempts.pop(_attempt_key(username), None)
 
 
 def make_cookie(user: dict) -> str:

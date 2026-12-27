@@ -109,8 +109,8 @@ def main(tmp_path, monkeypatch):
     users.create(s, "admin", "Admin", "owner", "owner-pw")
     users.create(s, "chris", "Chris", "teacher", "teach-pw")
     users.create(s, "rivera", "Ms Rivera", "teacher", "teach-pw")
-    users.create(s, "lexi", "Lexi", "student", "lexi-pw", teachers=["chris"])
-    users.create(s, "kai", "Kai", "student", "kai-pw", teachers=["rivera"])
+    users.create(s, "lexi", "Lexi", "student", "lexi-pass", teachers=["chris"])
+    users.create(s, "kai", "Kai", "student", "kai-pass", teachers=["rivera"])
     return main
 
 
@@ -131,7 +131,7 @@ def test_teacher_changes_a_students_controls(main):
     assert t.get("/api/admin/difficulty?student=kai").status_code == 403
     assert t.post("/api/admin/difficulty?student=kai", json={"changes": {"size": 10}}).status_code == 403
     # She now picks one activity, not two.
-    lexi = signed_in(main, "lexi", "lexi-pw")
+    lexi = signed_in(main, "lexi", "lexi-pass")
     home = lexi.get("/api/home").json()
     assert home["min_extras"] == home["max_extras"] == 1
     assert lexi.post("/api/mission/choose", json={"extras": ["split", "match"]}).status_code == 400
@@ -143,12 +143,12 @@ def test_teacher_changes_a_students_controls(main):
 
 def test_new_student_setup(main):
     t = signed_in(main, "chris", "teach-pw")
-    r = t.post("/api/admin/students", json={"name": "Mia", "username": "mia", "password": "mia-pw",
+    r = t.post("/api/admin/students", json={"name": "Mia", "username": "mia", "password": "mia-pass",
                                             "setup": {"grade": 5, "size": 10, "extras": 3, "tz": "America/Denver"}})
     assert r.status_code == 200 and r.json()["student"]["tz"] == "America/Denver"
     d = t.get("/api/admin/difficulty?student=mia").json()
     assert d["own"] == {"level": 5, "size": 10, "new": 3, "extras": 3}
-    bad = t.post("/api/admin/students", json={"name": "X", "username": "x1", "password": "xxxx", "setup": {"tz": "Nope/Nope"}})
+    bad = t.post("/api/admin/students", json={"name": "X", "username": "x1", "password": "xxxxxxxx", "setup": {"tz": "Nope/Nope"}})
     assert bad.status_code == 400
     from app import users
     assert users.get(main.base_store, "x1") is None                         # nothing half-made
@@ -156,7 +156,7 @@ def test_new_student_setup(main):
 
 def test_demo_starts_at_about_third_grade(main):
     from app import users
-    demo = users.create_demo(main.base_store, "demo")
+    demo = users.create_demo(main.base_store, "demo-pass")
     student = main.base_store.for_student("demo")
     assert difficulty.get(student)["level"] == difficulty.level_for_grade(main.base_store.all_words(), load_settings(), 3)
     users.reset_demo(main.base_store, demo)                                 # still there after a reset

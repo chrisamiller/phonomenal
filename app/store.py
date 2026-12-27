@@ -43,6 +43,7 @@ from pathlib import Path
 from . import config
 
 SHARED_DOCS = frozenset({"prompts", "ranking", "users"})
+PRIVATE_DOCS = frozenset({"users"})   # shared, but never in one student's backup: teachers can download those
 EMPTY = {"version": 2, "words": {}, "docs": {}, "students": {}}
 EMPTY_STUDENT = {"progress": {}, "reviews": [], "meta": {}, "docs": {}, "logs": {}}
 STUDENT_ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")   # also safe in Firestore collection names (no "__")
@@ -172,12 +173,15 @@ class StudentStore:
 
     # --- backups ---
     def dump(self) -> dict:
-        """This student's backup, in the single-user shape (with the shared words and docs, so it opens on its own)."""
+        """This student's backup, in the single-user shape (with the shared words and docs, so it opens on its own).
+
+        Accounts (PRIVATE_DOCS) are left out: they hold everyone's password hashes."""
         full = self.base.dump()
+        shared = {c: d for c, d in full["docs"].items() if c not in PRIVATE_DOCS}
         area = full["students"].get(self.student) or copy.deepcopy(EMPTY_STUDENT)
         return {"version": 1, "student": self.student, "words": full["words"],
                 "progress": area["progress"], "reviews": area["reviews"], "meta": area["meta"],
-                "docs": {**full["docs"], **area["docs"]}, "logs": area["logs"]}
+                "docs": {**shared, **area["docs"]}, "logs": area["logs"]}
 
     def load_dump(self, dump: dict) -> None:
         """Replace this student's data with a single-user backup. Words and shared docs are left as they are."""
