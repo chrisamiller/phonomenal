@@ -2,8 +2,8 @@
 # and the sound-match clips (phonics_sounds/) come from a Cloud Storage bucket mounted at /data/media.
 FROM python:3.12-slim
 WORKDIR /app
-# The app uses the server's local time for "today", mission rollover and time-of-day achievements
-# (Early Bird / Night Owl). Cloud Run defaults to UTC, so pin the family's time zone.
+# "today" follows each student's time zone (settings.toml [time], or per account), which needs tzdata.
+# TZ only sets the time zone of the server's own log lines.
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt requirements-cloud.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-cloud.txt

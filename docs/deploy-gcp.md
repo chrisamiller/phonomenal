@@ -1,7 +1,7 @@
 # Deploying to Google Cloud
 
 How to run the app on **Cloud Run**, with data in **Firestore**, audio in **Cloud Storage**, and the
-password in **Secret Manager**. Every step is a command you run yourself. Nothing here has been run
+cookie-signing key in **Secret Manager**. Every step is a command you run yourself. Nothing here has been run
 for you.
 
 | Piece | Where it lives |
@@ -11,7 +11,8 @@ for you.
 | Word and sentence audio (about 70 MB) | A Cloud Storage bucket, mounted read-only into the container at `/data/media`. |
 | Sound-match clips (about 7 MB) | The same bucket, under `phonics_sounds/`. Upload with `gcloud storage rsync --recursive phonics_sounds gs://$BUCKET/phonics_sounds`. |
 | Settings, shop, list of sounds, pronouncing dictionary | Baked into the container image. |
-| Password and cookie-signing key | Secret Manager. |
+| Cookie-signing key | Secret Manager. |
+| Accounts (usernames and password hashes) | Firestore, with the rest of the data. Made with `app.cli user add`. |
 | Backups | Firestore's daily scheduled backups (kept 14 weeks), plus **Export backup** on the grown-ups' page for copies on your Mac. |
 
 ## Before you start
@@ -118,19 +119,14 @@ gcloud storage rsync --recursive data/media gs://$BUCKET
 
 ## 5. Secrets and the app's service account
 
-The password, and a random key that signs the sign-in cookie. `read -s` asks for the password
-without showing it or saving it in your shell history:
+A random key that signs the sign-in cookie. Passwords aren't secrets here: each account's password
+is kept (hashed) in Firestore, and you set it with `app.cli user add` after deploying (step 7).
 
 ```bash
-read -s -p "Password: " PW; echo
-printf '%s' "$PW" | gcloud secrets create spelling-password --data-file=-
-unset PW
 openssl rand -hex 32 | gcloud secrets create spelling-secret-key --data-file=-
 ```
 
-Keep the secret key the same across deploys: changing it signs her out. To change the password
-later, add a new version the same way (`gcloud secrets versions add spelling-password --data-file=-`)
-and redeploy (step 7), then disable the old version with `gcloud secrets versions disable`.
+Keep the secret key the same across deploys: changing it signs everyone out.
 
 A service account for the app, allowed exactly what it needs:
 
@@ -141,10 +137,8 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
     --member="serviceAccount:$SA" --role=roles/datastore.user            # read and write Firestore
 gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
     --member="serviceAccount:$SA" --role=roles/storage.objectViewer      # read the audio
-for s in spelling-password spelling-secret-key; do
-  gcloud secrets add-iam-policy-binding $s \
-      --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor
-done
+gcloud secrets add-iam-policy-binding spelling-secret-key \
+    --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor
 ```
 
 ## 6. Build the container image
@@ -202,8 +196,8 @@ gcloud run deploy spelling \
   --execution-environment gen2 \
   --cpu 1 --memory 512Mi \
   --min-instances 0 --max-instances 1 \
-  --set-env-vars SPELLING_STORE=firestore,SPELLING_FIRESTORE_PROJECT=$PROJECT_ID,SPELLING_USERNAME=Lexi \
-  --set-secrets SPELLING_PASSWORD=spelling-password:latest,SPELLING_SECRET_KEY=spelling-secret-key:latest \
+  --set-env-vars SPELLING_STORE=firestore,SPELLING_FIRESTORE_PROJECT=$PROJECT_ID \
+  --set-secrets SPELLING_SECRET_KEY=spelling-secret-key:latest \
   --add-volume name=media,type=cloud-storage,bucket=$BUCKET,readonly=true \
   --add-volume-mount volume=media,mount-path=/data/media
 ```
@@ -217,9 +211,25 @@ What the options mean:
 - `--min-instances 0`: free when idle. The first visit after a quiet spell takes a few seconds while
   it starts. `--min-instances 1` removes that wait for roughly $10 a month.
 
-The command prints the URL (`https://spelling-…-uc.a.run.app`). Then:
-1. Open it on her device. You should get the sign-in page.
-2. Sign in as Lexi and do a short spelling session.
+The command prints the URL (`https://spelling-…-uc.a.run.app`). Then create the accounts, unless the
+data you copied in step 3 already has them (`user list` shows them). Each command asks for that
+account's password. The owner can see everyone and add teachers; teachers can also add their own
+students on the grown-ups' page:
+
+```bash
+export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
+.venv/bin/python -m app.cli user list
+.venv/bin/python -m app.cli user add admin --role owner --name Admin
+.venv/bin/python -m app.cli user add chris --role teacher --name Chris
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi --teacher chris
+```
+
+To change a password later: `user password lexi` (or **Change a password** on the grown-ups' page).
+It takes effect at once, with no redeploy, and signs that account out everywhere.
+
+Then:
+1. Open the URL on the student's device. You should get the sign-in page.
+2. Sign in as the student and do a short spelling session.
 3. Check the grown-ups' page at `<url>/progress`, and try **Export backup** there.
 4. Check the logs for errors: `gcloud run services logs read spelling --limit 50`.
 
@@ -243,7 +253,8 @@ gcloud run deploy spelling --image $IMAGE:v2
 `settings.toml`, `shop.toml` and `achievements.toml` are inside the image, so editing them also
 needs a new build and deploy.
 
-**Moving to separate students (once).** Since multi-user support was added, each student's data lives in
+**Moving to separate students (once; done for the live site on 2026-12-26).** Only needed for Firestore data
+from before multi-user support. Since then, each student's data lives in
 collections starting with `s__<student>__`. A new image refuses to start on Firestore data from before
 that change, and Cloud Run then keeps serving the old revision. To switch over, pick a time when nobody is
 practising. Move the data, then deploy straight away:
@@ -255,13 +266,17 @@ SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID .venv/bin/python
 ```
 
 Lexi's old sign-in keeps working after the deploy, until you create accounts. When you're ready, create them
-against Firestore. The first one, the owner, turns the old sign-in off:
+against Firestore. The first one, the owner, turns the old sign-in off. After that, nothing reads
+the old sign-in's settings, so take them off the service and delete the secret:
 
 ```bash
 export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
 .venv/bin/python -m app.cli user add admin --role owner --name Admin
 .venv/bin/python -m app.cli user add chris --role teacher --name Chris
-.venv/bin/python -m app.cli user add lexi --role student --name Lexi --teacher chris   # she signs in again with this password
+.venv/bin/python -m app.cli user add lexi --role student --name Lexi --teacher chris   # Lexi signs in again with this password
+
+gcloud run services update spelling --remove-env-vars SPELLING_USERNAME --remove-secrets SPELLING_PASSWORD
+gcloud secrets delete spelling-password
 ```
 
 Between the move and the deploy, the old revision sees an empty account (no progress or credits), so
@@ -297,7 +312,7 @@ gcloud firestore backups list --location=$FS_LOCATION
 ```
 
 **Copies on your Mac:** the grown-ups' page has an **Export backup** link. It downloads that student's
-data and the shared word list as one JSON file (`spelling-backup-YYYY-MM-DD.json`).
+data and the shared word list as one JSON file (`spelling-backup-STUDENT-YYYY-MM-DD.json`).
 `export-backup` on the command line saves everything, every student included, in the same format as `data/db.json`. Grab one
 every week or two and keep them somewhere safe. The same file works locally, too:
 `.venv/bin/python -m app.cli export-backup`.
@@ -312,7 +327,7 @@ export SPELLING_STORE=firestore SPELLING_FIRESTORE_PROJECT=$PROJECT_ID
 .venv/bin/python -m app.cli restore-backup spelling-backup-2026-11-14.json
 ```
 
-Do this when she isn't practising. The running app picks up the restored data on its next page load.
+Do this when nobody is practising. The running app picks up the restored data on its next page load.
 
 **Restore from a Firestore daily backup:** Firestore restores a backup into a *new* database. Then
 you copy it over the live one:
@@ -338,7 +353,7 @@ gcloud firestore databases delete --database=restored-20261114
 Alternatively, point the app straight at the restored database:
 `gcloud run services update spelling --update-env-vars SPELLING_FIRESTORE_DATABASE=restored-20261114`.
 That's quicker, but then the daily backup schedule (which belongs to `(default)`) no longer covers
-the data she's using.
+the data the app is using.
 
 It's worth doing a practice restore once, after the first few backups exist, with the file
 method into your local copy.
