@@ -16,6 +16,7 @@ tts_samples/
 anki_data/
 word_lists/
 tests/
+backups/
 *.json.tmp
 spelling-backup-*.json
 migrate.json
