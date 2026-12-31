@@ -2,6 +2,7 @@
 # progress page shows how fast credits are earned). `category` decides where an item
 # lives: fish swim, coral/decor sit on the sand, tank items change the tank itself.
 # `until` (optional) is the last day an item is sold; until then it's marked "Limited time!".
+# `from` (optional) is the first day an item is sold; for a week after that it's marked "New!".
 # She keeps anything she bought.
 
 [tank]
@@ -80,6 +81,71 @@ id = "whale-shark"
 name = "Whale Shark"
 category = "fish"
 price = 600
+
+# New swimmers: two a week from 2026-12-30
+
+[[item]]
+id = "axolotl"
+name = "Axolotl"
+category = "fish"
+price = 270
+from = 2026-12-30
+
+[[item]]
+id = "narwhal"
+name = "Narwhal"
+category = "fish"
+price = 540
+from = 2026-12-30
+
+[[item]]
+id = "sea-bunny"
+name = "Sea Bunny"
+category = "fish"
+price = 150
+from = 2027-01-06
+
+[[item]]
+id = "duck-sub"
+name = "Rubber Duck Submarine"
+category = "fish"
+price = 450
+from = 2027-01-06
+
+[[item]]
+id = "blobfish"
+name = "Blobfish in a Tiny Hat"
+category = "fish"
+price = 210
+from = 2027-01-13
+
+[[item]]
+id = "anglerfish"
+name = "Glowing Anglerfish"
+category = "fish"
+price = 480
+from = 2027-01-13
+
+[[item]]
+id = "ghost-fish"
+name = "Ghost Fish"
+category = "fish"
+price = 330
+from = 2027-01-20
+
+[[item]]
+id = "mermaid-cat"
+name = "Mermaid Cat"
+category = "fish"
+price = 660
+from = 2027-01-20
+
+[[item]]
+id = "paper-boats"
+name = "Paper Boat Fleet"
+category = "fish"
+price = 180
+from = 2027-01-27
 
 # --- Coral & plants ---
 [[item]]
@@ -181,6 +247,78 @@ name = "Sunken Ship"
 category = "decor"
 price = 300
 
+# New decorations: two a week from 2026-12-30
+
+[[item]]
+id = "lost-sock"
+name = "Lost Sock"
+category = "decor"
+price = 120
+from = 2026-12-30
+
+[[item]]
+id = "volcano"
+name = "Volcano"
+category = "decor"
+price = 780
+from = 2026-12-30
+
+[[item]]
+id = "sandcastle"
+name = "Sandcastle"
+category = "decor"
+price = 270
+from = 2027-01-06
+
+[[item]]
+id = "disco-rock"
+name = "Disco Ball Rock"
+category = "decor"
+price = 540
+from = 2027-01-06
+
+[[item]]
+id = "bubble-wand-clam"
+name = "Bubble Wand Clam"
+category = "decor"
+price = 360
+from = 2027-01-13
+
+[[item]]
+id = "picnic"
+name = "Tiny Underwater Picnic"
+category = "decor"
+price = 240
+from = 2027-01-13
+
+[[item]]
+id = "message-bottle"
+name = "Message in a Bottle"
+category = "decor"
+price = 300
+from = 2027-01-20
+
+[[item]]
+id = "pirate-skeleton"
+name = "Snoring Pirate Skeleton"
+category = "decor"
+price = 420
+from = 2027-01-20
+
+[[item]]
+id = "snail-shell"
+name = "Telescope Snail Shell"
+category = "decor"
+price = 210
+from = 2027-01-27
+
+[[item]]
+id = "pineapple-house"
+name = "Pineapple Cottage"
+category = "decor"
+price = 600
+from = 2027-01-27
+
 # --- Tank upgrades (one each) ---
 [[item]]
 id = "big-tank"
@@ -236,3 +374,47 @@ name = "Christmas Background"
 category = "tank"
 price = 100
 until = 2026-12-31
+
+# New tank upgrades: two a week from 2026-12-30. fx- items are effects, switched on or off.
+
+[[item]]
+id = "bg-space"
+name = "Outer Space Background"
+category = "tank"
+price = 360
+from = 2026-12-30
+
+[[item]]
+id = "sand-rainbow"
+name = "Rainbow Sand"
+category = "tank"
+price = 240
+from = 2026-12-30
+
+[[item]]
+id = "fx-bubbles"
+name = "Bubble Machine"
+category = "tank"
+price = 450
+from = 2027-01-06
+
+[[item]]
+id = "sand-candy"
+name = "Candy Sand"
+category = "tank"
+price = 240
+from = 2027-01-06
+
+[[item]]
+id = "bg-bedroom"
+name = "Under the Bed Background"
+category = "tank"
+price = 300
+from = 2027-01-13
+
+[[item]]
+id = "fx-nightlight"
+name = "Night Light"
+category = "tank"
+price = 390
+from = 2027-01-13

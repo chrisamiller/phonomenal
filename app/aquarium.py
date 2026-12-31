@@ -3,6 +3,7 @@ gallery and a new one started (other project types can reuse this shape later)."
 import random
 import tomllib
 import uuid
+from datetime import date, timedelta
 
 from . import economy
 from .config import ROOT
@@ -12,6 +13,9 @@ PROJECTS = "projects"
 SEEN = "seen"          # which shop items were there when she last looked
 INVENTORY = "inventory"  # fish and decorations taken out of the tank; shared by all her tanks
 SHOP = ROOT / "shop.toml"
+NEW_FOR_DAYS = 7       # an item with a `from` date is marked "New!" this long
+SLOTS = ("background", "sand")   # tank looks: one of each in use (None = the standard look)
+EFFECT = "fx-"         # tank upgrades with this id prefix are effects, each switched on or off
 
 
 def shop() -> dict:
@@ -24,7 +28,13 @@ def catalog() -> dict[str, dict]:
 
 
 def on_sale(item: dict) -> bool:
-    return "until" not in item or today() <= item["until"]
+    """`from` (optional): the first day it's sold; `until` (optional): the last."""
+    return item.get("from", date.min) <= today() <= item.get("until", date.max)
+
+
+def is_new(item: dict) -> bool:
+    """Came into the shop on a `from` date within the last week."""
+    return "from" in item and on_sale(item) and today() - item["from"] < timedelta(days=NEW_FOR_DAYS)
 
 
 def _for_sale() -> set[str]:
@@ -34,7 +44,7 @@ def _for_sale() -> set[str]:
 def _new_project(n: int) -> dict:
     return {"id": uuid.uuid4().hex[:10], "type": "aquarium", "name": f"Aquarium {n}", "status": "active",
             "created": utcnow().isoformat(), "archived_at": None, "items": [], "upgrades": [],
-            "tank": {"background": None, "sand": None}}
+            "tank": {"background": None, "sand": None, "effects": []}}
 
 
 def active(store) -> dict:
@@ -72,6 +82,7 @@ def view(store) -> dict:
     stored = inventory(store)
     for it in items.values():
         it["limited"] = "until" in it and on_sale(it)
+        it["new"] = is_new(it)
         it["owned"] = it["id"] in upgrades if it["category"] == "tank" else \
             sum(1 for x in p["items"] + stored if x["item"] == it["id"])
     archived = sorted((x for x in store.docs(PROJECTS).values() if x["status"] == "archived"),
@@ -151,19 +162,70 @@ def place(store, uid: str, rng=random) -> dict:
 
 
 def _apply(p: dict, item_id: str) -> None:
+    """A newly bought upgrade goes straight into use."""
+    tank = p.setdefault("tank", {})
+    if item_id.startswith(EFFECT):
+        tank["effects"] = sorted(set(tank.get("effects") or []) | {item_id})
+        return
     slot = "background" if item_id.startswith("bg-") else "sand" if item_id.startswith("sand-") else None
     if slot:
-        p.setdefault("tank", {})[slot] = item_id
+        tank[slot] = item_id
 
 
-def use_upgrade(store, item_id: str | None, slot: str) -> dict:
-    """Switch between owned backgrounds/sands (None = the default look)."""
+def use_upgrade(store, item_id: str | None, slot: str, on: bool = True) -> dict:
+    """Switch between owned backgrounds/sands (None = the default look), or switch an effect on or off."""
     p = active(store)
     if item_id and item_id not in owned_upgrades(store):
         raise ValueError("not owned")
-    p.setdefault("tank", {})[slot] = item_id
+    tank = p.setdefault("tank", {})
+    if slot == "effect":
+        if not (item_id or "").startswith(EFFECT):
+            raise ValueError("not an effect")
+        effects = set(tank.get("effects") or [])
+        tank["effects"] = sorted(effects | {item_id} if on else effects - {item_id})
+    elif slot in SLOTS:
+        tank[slot] = item_id
+    else:
+        raise ValueError("bad slot")
     store.put_docs(PROJECTS, [p])
     return p
+
+
+BOTTLE_NOTES = [
+    "Help! I'm stuck in a bottle factory!",
+    "Dear finder: the crab owes me five shells.",
+    "Whoever reads this has to do a silly dance.",
+    "Lost: one sock. If found, please return to the ocean.",
+    "Today's weather: wet. Tomorrow's weather: also wet.",
+    "The fish told me a joke, but it was too watery.",
+    "I'm not saying the octopus stole my snack. But it has eight hands.",
+    "Roses are red, the sea is blue, this bottle took ages to get to you.",
+    "Shh… the starfish is a star. Don't tell anyone.",
+    "P.S. There is no P.S.",
+    "If you can read this, you are a great reader!",
+    "Ahoy! Please send more snacks. Signed, a very hungry pirate.",
+    "The whale shark says hi. Very slowly.",
+    "Treasure map: X marks the spot. The spot is right here. Ta-da!",
+    "Do NOT tickle the pufferfish. Trust me.",
+    "Jellyfish don't have brains, and they're still having a great day.",
+    "Knock knock. Who's there? Water. Water who? Water you doing reading my note?",
+    "This note has been underwater for 100 years. Please excuse the wrinkles.",
+    "Fun fact: seahorse dads carry the babies.",
+    "Why did the fish blush? It saw the ocean's bottom.",
+    "Send help. The sea bunny keeps hopping on my head.",
+    "Remember to drink water. Fish are very good at this.",
+    "This is a message from the future: you're going to have a great day.",
+    "The clam told me a secret, but then it clammed up.",
+    "Note to self: never fall asleep on a sunken ship again.",
+]
+
+
+def bottle_message(day: date | None = None) -> str:
+    """Today's note in the message-in-a-bottle: the same all day, a different one the next day. The notes come in a
+    fixed shuffled order, so none repeats until all of them have been shown."""
+    order = BOTTLE_NOTES[:]
+    random.Random("bottle").shuffle(order)
+    return order[(day or today()).toordinal() % len(order)]
 
 
 def save_layout(store, positions: dict[str, dict]) -> bool:

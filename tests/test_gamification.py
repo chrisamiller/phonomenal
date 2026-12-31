@@ -1,5 +1,5 @@
 import importlib
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -119,7 +119,8 @@ def test_aquarium_and_economy(client):
 
     eco = c.get("/api/economy").json()
     assert eco["spent_total"] == 140 and eco["purchases"][0]["item"] == "guppy"
-    assert eco["most_expensive_unowned"]["item"] == "whale-shark"
+    priciest = max((i for i in main.aquarium.catalog().values() if main.aquarium.on_sale(i)), key=lambda i: i["price"])
+    assert eco["most_expensive_unowned"]["item"] == priciest["id"]
 
 
 def test_inventory_take_out_and_put_back(client):
@@ -301,7 +302,7 @@ def test_new_items_notice_clears_when_aquarium_is_opened(client, monkeypatch):
     c.get("/api/aquarium")
     assert not new()
     items = main.aquarium.catalog()
-    monkeypatch.setattr(main.aquarium, "catalog", lambda: {**items, "narwhal": {**items["guppy"], "id": "narwhal"}})
+    monkeypatch.setattr(main.aquarium, "catalog", lambda: {**items, "kraken": {**items["guppy"], "id": "kraken"}})
     assert new()
     c.get("/api/aquarium")
     assert not new()
@@ -439,3 +440,56 @@ def test_collector_swap_meet_and_daily_fish_whisperer(client):
     first = c.post("/api/fish-whisperer").json()["awards"]
     assert [a["id"] for a in first if a["achievement"] == "fish-whisperer"] == ["fish-whisperer#1"]
     assert not c.post("/api/fish-whisperer").json()["awards"]             # once a day
+
+
+def test_items_roll_into_the_shop_on_their_from_date(client, monkeypatch):
+    c, main = client
+    day = lambda d: monkeypatch.setattr(main.aquarium, "today", lambda: d)
+    listed = lambda: {i["id"]: i for i in c.get("/api/aquarium").json()["shop"]}
+    first = main.aquarium.catalog()["narwhal"]["from"]
+    main.economy.award(main.store, "test", 1000)
+    day(first - timedelta(days=1))
+    assert "narwhal" not in listed()
+    assert c.post("/api/aquarium/buy", json={"item": "narwhal"}).status_code == 400
+    assert not c.get("/api/home").json()["new_items"]
+    day(first)
+    assert c.get("/api/home").json()["new_items"]                   # the badge on the home screen
+    assert listed()["narwhal"]["new"] and not listed()["castle"]["new"]
+    assert c.post("/api/aquarium/buy", json={"item": "narwhal"}).status_code == 200
+    day(first + timedelta(days=main.aquarium.NEW_FOR_DAYS))
+    assert "narwhal" in listed() and not listed()["narwhal"]["new"]
+
+
+def test_new_items_come_two_a_week_in_each_category():
+    from collections import Counter
+    from app import aquarium
+    weeks = Counter((i["category"], i["from"]) for i in aquarium.shop()["item"] if "from" in i)
+    assert set(weeks.values()) <= {1, 2} and sum(weeks.values()) == 25
+    assert min(d for _, d in weeks) == date(2026, 12, 30)
+
+
+def test_tank_effects_switch_on_and_off(client, monkeypatch):
+    c, main = client
+    monkeypatch.setattr(main.aquarium, "today", lambda: date(2027, 2, 1))
+    main.economy.award(main.store, "test", 1000)
+    assert c.post("/api/aquarium/use", json={"slot": "effect", "item": "fx-bubbles"}).status_code == 400   # not hers yet
+    tank = c.post("/api/aquarium/buy", json={"item": "fx-bubbles"}).json()["project"]["tank"]
+    assert tank["effects"] == ["fx-bubbles"]                       # on as soon as it's bought
+    off = c.post("/api/aquarium/use", json={"slot": "effect", "item": "fx-bubbles", "on": False}).json()
+    assert off["project"]["tank"]["effects"] == []
+    assert c.post("/api/aquarium/use", json={"slot": "effect", "item": "bg-reef"}).status_code == 400
+    assert c.post("/api/aquarium/use", json={"slot": "effect", "item": "fx-bubbles"}).json()["project"]["tank"]["effects"] == ["fx-bubbles"]
+
+
+def test_message_in_a_bottle_is_one_note_a_day(client, monkeypatch):
+    c, main = client
+    note = lambda: c.get("/api/aquarium/bottle").json()["message"]
+    day = lambda d: monkeypatch.setattr(main.aquarium, "today", lambda: d)
+    start = date(2027, 1, 1)
+    day(start)
+    assert note() == note() and note() in main.aquarium.BOTTLE_NOTES     # the same note all day
+    notes = []
+    for n in range(len(main.aquarium.BOTTLE_NOTES)):
+        day(start + timedelta(days=n))
+        notes.append(note())
+    assert sorted(notes) == sorted(main.aquarium.BOTTLE_NOTES)          # every note once before any repeats

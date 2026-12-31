@@ -525,19 +525,25 @@ def aquarium_layout(l: Layout):
 
 
 class Use(BaseModel):
-    slot: str
+    slot: str              # background, sand or effect
     item: str | None = None
+    on: bool = True        # effects only: switch it on or off
 
 
 @app.post("/api/aquarium/use")
 def aquarium_use(u: Use):
-    if u.slot not in ("background", "sand"):
+    if u.slot not in (*aquarium.SLOTS, "effect"):
         raise HTTPException(400, "bad slot")
     try:
-        aquarium.use_upgrade(store, u.item, u.slot)
+        aquarium.use_upgrade(store, u.item, u.slot, u.on)
     except ValueError as e:
         _bad(e)
     return aquarium.view(store)
+
+
+@app.get("/api/aquarium/bottle")
+def aquarium_bottle():
+    return {"message": aquarium.bottle_message()}
 
 
 class ItemRef(BaseModel):
