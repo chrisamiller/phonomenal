@@ -12,9 +12,19 @@
   --bad-ink: #9b2c22;
   --hl: #f2a33a;          /* highlight for tricky letters: warm, not alarming red */
   --line: #e2dccf;
+  color-scheme: light;
+}
+/* Dark: the device's setting, unless the student picked a theme with the toggle (data-theme on <html>). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1d2226; --card: #262c31; --ink: #f1ece2; --muted: #a9b3ba;
+  --primary: #5fb3aa; --primary-ink: #11181b; --good: #1f3a2a; --good-ink: #9fe0b3;
+  --gentle: #3a3022; --hl: #f2a33a; --line: #3a4248;
+  --bad: #3d2422; --bad-ink: #f6a59b;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #1d2226; --card: #262c31; --ink: #f1ece2; --muted: #a9b3ba;
     --primary: #5fb3aa; --primary-ink: #11181b; --good: #1f3a2a; --good-ink: #9fe0b3;
     --gentle: #3a3022; --hl: #f2a33a; --line: #3a4248;
