@@ -201,7 +201,7 @@ export const ART = {
     ${g("fin", 196, 72, part("M196 72C190 88 178 100 168 100C172 88 180 78 190 70Z", "#3d5d7d"))}
     ${line("M244 68Q258 72 272 63", OUT, 3)}${eye(250, 48, 4)}` },
 
-  // ---------------- new swimmers (rolled out from 2026-12-30) ----------------
+  // ---------------- new swimmers (rolled out from 2026-12-31) ----------------
   "axolotl": { w: 10, move: "swim", kind: "axolotl", speed: 0.05, vb: "0 0 124 72", clip: BODY.axo, svg: `
     ${g("tail", 24, 42, part("M26 36Q10 28 2 40Q10 52 26 48Z", "#ffa3c4") + line("M22 40L8 40", "#f080a8", 1.6))}
     ${part("M44 52L40 64L50 64L52 54Z", "#ff9ec4", 2.4)}${part("M74 54L72 66L82 66L82 54Z", "#ff9ec4", 2.4)}
@@ -394,7 +394,7 @@ export const ART = {
     </g>
     ${part("M0 150Q30 136 80 140Q140 146 190 140Q240 136 280 150Z", "#e5c48e", 2.6)}` },
 
-  // ---------------- new decorations (rolled out from 2026-12-30) ----------------
+  // ---------------- new decorations (rolled out from 2026-12-31) ----------------
   "lost-sock": { w: 7, move: "bottom", vb: "0 0 92 60", clip: BODY.sock, svg: `
     ${fill(BODY.sock, "#f1f5f9")}
     ${clip("lost-sock", [18, 30, 42, 54, 66, 78].map((x, i) => fill(`M${x} 0H${x + 6}V60H${x}Z`, i % 2 ? "#4dabf7" : "#ff6b6b")).join("") +

@@ -465,7 +465,7 @@ def test_new_items_come_two_a_week_in_each_category():
     from app import aquarium
     weeks = Counter((i["category"], i["from"]) for i in aquarium.shop()["item"] if "from" in i)
     assert set(weeks.values()) <= {1, 2} and sum(weeks.values()) == 25
-    assert min(d for _, d in weeks) == date(2026, 12, 30)
+    assert min(d for _, d in weeks) == date(2026, 12, 31)
 
 
 def test_tank_effects_switch_on_and_off(client, monkeypatch):
